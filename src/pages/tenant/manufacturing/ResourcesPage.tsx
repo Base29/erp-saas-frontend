@@ -15,6 +15,7 @@ import {
   createOperator,
   updateOperator,
   deleteOperator,
+  fetchNextSequencePreview,
   type WorkCenter,
   type Machine,
   type Operator,
@@ -119,6 +120,24 @@ export default function ResourcesPage() {
   })
 
   // ── Queries ────────────────────────────────────────────────────────────────
+  const { data: wcCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'work_center'],
+    queryFn: () => fetchNextSequencePreview('work_center').then((r) => r.data.data.next_number),
+    enabled: wcModalOpen && !editingWc,
+  })
+
+  const { data: machineCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'machine'],
+    queryFn: () => fetchNextSequencePreview('machine').then((r) => r.data.data.next_number),
+    enabled: machineModalOpen && !editingMachine,
+  })
+
+  const { data: operatorCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'operator'],
+    queryFn: () => fetchNextSequencePreview('operator').then((r) => r.data.data.next_number),
+    enabled: operatorModalOpen && !editingOperator,
+  })
+
   const { data: workCenters, isLoading: loadingWc } = useQuery({
     queryKey: ['work-centers', wcSearch],
     queryFn: () => fetchWorkCenters({ search: wcSearch, all: true }).then((r) => r.data.data),
@@ -842,13 +861,12 @@ export default function ResourcesPage() {
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Code *</Label>
+                <Label className="text-xs">Code (Auto)</Label>
                 <Input
-                  required
-                  placeholder="e.g. WC-MOLD-01"
-                  className="h-8 text-xs font-mono uppercase"
-                  value={wcFormData.code}
-                  onChange={(e) => setWcFormData({ ...wcFormData, code: e.target.value })}
+                  readOnly
+                  disabled
+                  className="h-8 text-xs font-mono uppercase bg-muted/50"
+                  value={editingWc ? wcFormData.code : (wcCodePreview || 'Loading...')}
                 />
               </div>
               <div className="space-y-1">
@@ -962,13 +980,12 @@ export default function ResourcesPage() {
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Machine Code *</Label>
+                <Label className="text-xs">Machine Code (Auto)</Label>
                 <Input
-                  required
-                  placeholder="e.g. INJ-150-01"
-                  className="h-8 text-xs font-mono uppercase"
-                  value={machineFormData.code}
-                  onChange={(e) => setMachineFormData({ ...machineFormData, code: e.target.value })}
+                  readOnly
+                  disabled
+                  className="h-8 text-xs font-mono uppercase bg-muted/50"
+                  value={editingMachine ? machineFormData.code : (machineCodePreview || 'Loading...')}
                 />
               </div>
               <div className="space-y-1">
@@ -1096,12 +1113,12 @@ export default function ResourcesPage() {
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Badge / Operator Code</Label>
+                <Label className="text-xs">Badge / Operator Code (Auto)</Label>
                 <Input
-                  placeholder="e.g. OP-101"
-                  className="h-8 text-xs font-mono uppercase"
-                  value={operatorFormData.operator_code}
-                  onChange={(e) => setOperatorFormData({ ...operatorFormData, operator_code: e.target.value })}
+                  readOnly
+                  disabled
+                  className="h-8 text-xs font-mono uppercase bg-muted/50"
+                  value={editingOperator ? operatorFormData.operator_code : (operatorCodePreview || 'Loading...')}
                 />
               </div>
               <div className="space-y-1">

@@ -7,6 +7,7 @@ import {
   createBom,
   updateBom,
   fetchBomSections,
+  fetchNextSequencePreview,
   type BomItem,
   type ComponentType,
 } from '@/api/manufacturing'
@@ -38,7 +39,7 @@ export default function BomFormPage() {
   const [activeSectionFilter, setActiveSectionFilter] = useState<string>('all')
 
   const [formData, setFormData] = useState({
-    bom_number: `BOM-${Date.now().toString().slice(-6)}`,
+    bom_number: '',
     item_id: '',
     batch_size: 1,
     cycle_time_sec: 60,
@@ -58,6 +59,12 @@ export default function BomFormPage() {
         notes: '',
       },
     ],
+  })
+
+  const { data: bomCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'bill_of_material'],
+    queryFn: () => fetchNextSequencePreview('bill_of_material').then((r) => r.data.data.next_number),
+    enabled: !isEditing,
   })
 
   // Finished & Component inventory items
@@ -264,14 +271,13 @@ export default function BomFormPage() {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               {/* BOM Reference Code */}
               <div className="md:col-span-4 space-y-1.5">
-                <Label htmlFor="bom_number" className="text-xs font-medium">BOM Reference Code *</Label>
+                <Label htmlFor="bom_number" className="text-xs font-medium">BOM Reference Code (Auto)</Label>
                 <Input
                   id="bom_number"
-                  required
-                  value={formData.bom_number}
-                  onChange={(e) => setFormData({ ...formData, bom_number: e.target.value })}
-                  placeholder="e.g. BOM-BLENDER-JUG-01"
-                  className="h-9 text-xs font-mono font-medium"
+                  readOnly
+                  disabled
+                  value={isEditing ? formData.bom_number : (bomCodePreview || 'Loading...')}
+                  className="h-9 text-xs font-mono font-medium bg-muted/50"
                 />
               </div>
 

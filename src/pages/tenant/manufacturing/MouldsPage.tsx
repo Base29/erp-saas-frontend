@@ -5,6 +5,7 @@ import {
   createMould,
   updateMould,
   deleteMould,
+  fetchNextSequencePreview,
   type PlasticsMould,
 } from '@/api/manufacturing'
 import apiClient from '@/api/client'
@@ -49,6 +50,7 @@ export default function MouldsPage() {
     default_active_cavities: 4,
     standard_cycle_time_sec: 25,
     shot_weight_grams: 48,
+    runner_weight_grams: 0,
     status: 'active' as 'active' | 'damaged' | 'under_repair' | 'retired',
     notes: '',
   })
@@ -58,11 +60,18 @@ export default function MouldsPage() {
     queryFn: () => fetchMoulds({ search, all: true }).then((r) => r.data.data),
   })
 
+  const { data: mouldCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'plastics_mould'],
+    queryFn: () => fetchNextSequencePreview('plastics_mould').then((r) => r.data.data.next_number),
+    enabled: modalOpen && !editingMould,
+  })
+
   const saveMutation = useMutation({
     mutationFn: (payload: any) =>
       editingMould ? updateMould(editingMould.id, payload) : createMould(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['moulds'] })
+      queryClient.invalidateQueries({ queryKey: ['sequence-preview', 'plastics_mould'] })
       setModalOpen(false)
       setEditingMould(null)
       toast.success(editingMould ? 'Mould updated successfully' : 'Mould created successfully')
@@ -89,19 +98,21 @@ export default function MouldsPage() {
         default_active_cavities: mould.default_active_cavities,
         standard_cycle_time_sec: Number(mould.standard_cycle_time_sec),
         shot_weight_grams: Number(mould.shot_weight_grams),
+        runner_weight_grams: Number(mould.runner_weight_grams || 0),
         status: mould.status,
         notes: mould.notes || '',
       })
     } else {
       setEditingMould(null)
       setForm({
-        mould_code: `MLD-${Date.now().toString().slice(-5)}`,
+        mould_code: '',
         name: '',
         item_id: '',
         total_cavities: 4,
         default_active_cavities: 4,
         standard_cycle_time_sec: 25,
         shot_weight_grams: 48,
+        runner_weight_grams: 0,
         status: 'active',
         notes: '',
       })
@@ -158,7 +169,7 @@ export default function MouldsPage() {
                 <TableHead>Mould Name</TableHead>
                 <TableHead>Part Produced</TableHead>
                 <TableHead className="text-right">Cavities (Act/Tot)</TableHead>
-                <TableHead className="text-right">Shot Weight</TableHead>
+                <TableHead className="text-right">Shot / Runner Wt</TableHead>
                 <TableHead className="text-right">Cycle (sec)</TableHead>
                 <TableHead className="text-right">Lifetime Shots</TableHead>
                 <TableHead>Status</TableHead>
@@ -186,6 +197,11 @@ export default function MouldsPage() {
                     </TableCell>
                     <TableCell className="text-right text-xs font-mono font-semibold text-foreground">
                       {mould.shot_weight_grams} g
+                      {Number(mould.runner_weight_grams || 0) > 0 && (
+                        <span className="block text-[10px] font-normal text-muted-foreground">
+                          +{mould.runner_weight_grams}g runner
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right text-xs font-mono">{mould.standard_cycle_time_sec}s</TableCell>
                     <TableCell className="text-right text-xs font-mono font-bold text-purple-600 dark:text-purple-400">
@@ -246,12 +262,13 @@ export default function MouldsPage() {
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Mould Code *</Label>
+                <Label className="text-xs">Mould Code (Auto)</Label>
                 <Input
-                  required
-                  placeholder="e.g. MLD-001"
-                  value={form.mould_code}
-                  onChange={(e) => setForm({ ...form, mould_code: e.target.value })}
+                  readOnly
+                  disabled
+                  placeholder="Loading..."
+                  className="font-mono bg-muted/50"
+                  value={editingMould ? form.mould_code : (mouldCodePreview || 'Loading...')}
                 />
               </div>
               <div className="space-y-1.5">
@@ -305,9 +322,9 @@ export default function MouldsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Standard Shot Weight (grams) *</Label>
+                <Label className="text-xs">Shot Weight (g) *</Label>
                 <Input
                   type="number"
                   min="0.1"
@@ -318,7 +335,17 @@ export default function MouldsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Standard Cycle Time (sec) *</Label>
+                <Label className="text-xs">Runner Weight (g)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={form.runner_weight_grams}
+                  onChange={(e) => setForm({ ...form, runner_weight_grams: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Cycle Time (sec) *</Label>
                 <Input
                   type="number"
                   min="0.1"

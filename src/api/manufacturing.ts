@@ -278,6 +278,7 @@ export interface DailyProductionEntry {
   good_quantity: number
   rejected_quantity: number
   standard_cycle_time_sec: number
+  active_pieces_per_cycle?: number
   actual_running_minutes: number
   expected_quantity: number
   variance_quantity: number
@@ -299,7 +300,9 @@ export interface ProductionDowntimeLog {
   machine_id: string
   production_order_id?: string | null
   daily_production_entry_id?: string | null
-  reason: 'electricity_shutdown' | 'machine_breakdown' | 'tooling_damage' | 'material_shortage' | 'production_hold' | 'other'
+  reason: 'electricity_shutdown' | 'machine_breakdown' | 'tooling_damage' | 'material_shortage' | 'production_hold' | 'mold_change' | 'color_change' | 'other'
+  changeover_from?: string | null
+  changeover_to?: string | null
   stopped_at: string
   restarted_at?: string | null
   duration_minutes: number
@@ -355,6 +358,7 @@ export interface PlasticsMould {
   default_active_cavities: number
   standard_cycle_time_sec: number
   shot_weight_grams: number
+  runner_weight_grams?: number
   status: 'active' | 'damaged' | 'under_repair' | 'retired'
   total_shots_lifetime: number
   notes?: string | null
@@ -377,6 +381,8 @@ export interface InjectionProductionLog {
   actual_cycle_time_sec: number
   standard_material_kg: number
   actual_material_kg: number
+  regrind_consumed_kg?: number
+  regrind_color_variant?: string | null
   expected_pieces_from_shots: number
   notes?: string | null
   created_at: string
@@ -644,3 +650,6 @@ export const fetchInjectionMachineReport = (params?: any) =>
 
 export const fetchRawMaterialCrusherReport = (params?: any) =>
   apiClient.get('/v1/extentions/plastics-molding/reports/raw-material-crusher', { params })
+
+export const fetchNextSequencePreview = (documentType: string) =>
+  apiClient.get<{ data: { document_type: string; next_number: string } }>(`/v1/sequences/${documentType}/preview`)

@@ -142,9 +142,10 @@ export default function CrusherRecoveryPage() {
                     {Number(row.current_regrind_balance_kg).toLocaleString()} kg
                   </span>
                 </div>
-                <div className="grid grid-cols-2 text-[11px] text-muted-foreground pt-1 border-t border-purple-500/20">
-                  <span>Scrap Sent: {row.total_scrap_received_kg} kg</span>
-                  <span className="text-right">Recovery Rate: {row.recovery_rate_pct}%</span>
+                <div className="grid grid-cols-3 text-[11px] text-muted-foreground pt-1 border-t border-purple-500/20">
+                  <span>Scrap: {row.total_scrap_received_kg} kg</span>
+                  <span className="text-center">Used: {row.total_regrind_consumed_kg ?? 0} kg</span>
+                  <span className="text-right">Rate: {row.recovery_rate_pct}%</span>
                 </div>
               </CardContent>
             </Card>

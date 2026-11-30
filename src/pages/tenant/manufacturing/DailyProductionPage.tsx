@@ -104,6 +104,8 @@ export default function DailyProductionPage() {
     active_pieces_per_cycle: 1,
     actual_cycle_time_sec: 60,
     actual_material_kg: 0,
+    regrind_consumed_kg: 0,
+    regrind_color_variant: '',
   })
 
   // Selected order details
@@ -124,10 +126,11 @@ export default function DailyProductionPage() {
 
     const runningMin = Number(form.actual_running_minutes)
     const goodQty = Number(form.good_quantity)
+    const activeCavities = form.include_injection && selectedMould ? Math.max(1, Number(form.active_pieces_per_cycle) || 1) : 1
 
     let expectedQty = 0
     if (cycleSec > 0 && runningMin > 0) {
-      expectedQty = Math.round((runningMin * 60) / cycleSec)
+      expectedQty = Math.round(((runningMin * 60) / cycleSec) * activeCavities)
     } else {
       expectedQty = goodQty + Number(form.rejected_quantity)
     }
@@ -135,10 +138,11 @@ export default function DailyProductionPage() {
     const variance = goodQty - expectedQty
     const achievement = expectedQty > 0 ? Math.round((goodQty / expectedQty) * 100) : 100
 
-    // Injection polymer standard
+    // Injection polymer standard (including runner/sprue weight)
     let stdPolymerKg = 0
     if (form.include_injection && selectedMould && form.number_of_shots > 0) {
-      stdPolymerKg = Math.round(((form.number_of_shots * Number(selectedMould.shot_weight_grams)) / 1000) * 100) / 100
+      const totalShotGrams = Number(selectedMould.shot_weight_grams) + Number(selectedMould.runner_weight_grams || 0)
+      stdPolymerKg = Math.round(((form.number_of_shots * totalShotGrams) / 1000) * 100) / 100
     }
 
     let expectedFromShots = 0
@@ -159,6 +163,8 @@ export default function DailyProductionPage() {
   const [downtimeForm, setDowntimeForm] = useState({
     machine_id: '',
     reason: 'machine_breakdown' as any,
+    changeover_from: '',
+    changeover_to: '',
     stopped_at: new Date().toISOString().slice(0, 16),
     remarks: '',
   })
@@ -177,6 +183,7 @@ export default function DailyProductionPage() {
         rejected_quantity: payload.rejected_quantity,
         actual_running_minutes: payload.actual_running_minutes,
         standard_cycle_time_sec: payload.standard_cycle_time_sec,
+        active_pieces_per_cycle: payload.include_injection ? payload.active_pieces_per_cycle : 1,
         notes: payload.notes,
       })
 
@@ -193,6 +200,8 @@ export default function DailyProductionPage() {
           active_pieces_per_cycle: payload.active_pieces_per_cycle,
           actual_cycle_time_sec: payload.actual_cycle_time_sec,
           actual_material_kg: payload.actual_material_kg || liveCalculations.stdPolymerKg,
+          regrind_consumed_kg: payload.regrind_consumed_kg || 0,
+          regrind_color_variant: payload.regrind_color_variant || null,
           notes: payload.notes,
         })
       }
@@ -202,6 +211,8 @@ export default function DailyProductionPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['daily-entries'] })
       queryClient.invalidateQueries({ queryKey: ['open-orders'] })
+      queryClient.invalidateQueries({ queryKey: ['regrind-summary'] })
+      queryClient.invalidateQueries({ queryKey: ['crusher-logs'] })
       setEntryModalOpen(false)
       toast.success('Daily production logged successfully')
     },
@@ -672,6 +683,30 @@ export default function DailyProductionPage() {
                       </div>
                     </div>
 
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Regrind Consumed (kg)</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          placeholder="0.0"
+                          className="h-8 text-xs"
+                          value={form.regrind_consumed_kg || ''}
+                          onChange={(e) => setForm({ ...form, regrind_consumed_kg: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Regrind Colour Variant</Label>
+                        <Input
+                          placeholder="e.g. Natural, White..."
+                          className="h-8 text-xs"
+                          value={form.regrind_color_variant}
+                          onChange={(e) => setForm({ ...form, regrind_color_variant: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
                     <div className="text-[11px] text-purple-700 dark:text-purple-300 flex items-center justify-between pt-1">
                       <span>Expected Output from Shots: <strong>{liveCalculations.expectedFromShots} pcs</strong></span>
                       <span>Standard Polymer Consumption: <strong>{liveCalculations.stdPolymerKg} kg</strong></span>
@@ -736,11 +771,34 @@ export default function DailyProductionPage() {
                 <option value="electricity_shutdown">Electricity / Power Shutdown</option>
                 <option value="machine_breakdown">Machine Mechanical Breakdown</option>
                 <option value="tooling_damage">Tooling / Mould Damage</option>
+                <option value="mold_change">Mould Changeover</option>
+                <option value="color_change">Colour Changeover</option>
                 <option value="material_shortage">Material Shortage</option>
                 <option value="production_hold">Supervisor Production Hold</option>
                 <option value="other">Other / Stoppage</option>
               </select>
             </div>
+
+            {(downtimeForm.reason === 'mold_change' || downtimeForm.reason === 'color_change') && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">From (Old Mould / Colour)</Label>
+                  <Input
+                    placeholder="e.g. MLD-118 / White"
+                    value={downtimeForm.changeover_from}
+                    onChange={(e) => setDowntimeForm({ ...downtimeForm, changeover_from: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">To (New Mould / Colour)</Label>
+                  <Input
+                    placeholder="e.g. MLD-364 / Grey"
+                    value={downtimeForm.changeover_to}
+                    onChange={(e) => setDowntimeForm({ ...downtimeForm, changeover_to: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label className="text-xs">Stopped At *</Label>

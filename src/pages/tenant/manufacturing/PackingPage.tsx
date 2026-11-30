@@ -5,6 +5,8 @@ import {
   createPackingEntry,
   deletePackingEntry,
   fetchBoms,
+  fetchOrders,
+  fetchNextSequencePreview,
   type PackingEntry,
   type BillOfMaterial,
 } from '@/api/manufacturing'
@@ -45,11 +47,17 @@ export default function PackingPage() {
     queryFn: () => fetchBoms({ all: true }).then((r) => r.data.data),
   })
 
+  const { data: openOrders } = useQuery({
+    queryKey: ['open-orders'],
+    queryFn: () => fetchOrders({ all: true }).then((r) => r.data.data),
+  })
+
   const [form, setForm] = useState({
     packing_date: new Date().toISOString().split('T')[0],
     shift: 'morning' as 'morning' | 'evening' | 'night',
-    batch_number: `BATCH-${Date.now().toString().slice(-6)}`,
+    batch_number: '',
     item_id: '',
+    production_order_id: '',
     packed_quantity: 120,
     packing_rejected_quantity: 0,
     units_per_carton: 12,
@@ -61,10 +69,17 @@ export default function PackingPage() {
     queryFn: () => fetchPackingEntries({ date: filterDate || undefined }).then((r) => r.data.data),
   })
 
+  const { data: packBatchPreview } = useQuery({
+    queryKey: ['sequence-preview', 'packing_batch'],
+    queryFn: () => fetchNextSequencePreview('packing_batch').then((r) => r.data.data.next_number),
+    enabled: modalOpen && !form.production_order_id,
+  })
+
   const createMutation = useMutation({
     mutationFn: (payload: any) => createPackingEntry(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['packing-entries'] })
+      queryClient.invalidateQueries({ queryKey: ['open-orders'] })
       setModalOpen(false)
       toast.success('Packing run recorded successfully')
     },
@@ -75,6 +90,7 @@ export default function PackingPage() {
     mutationFn: (id: string) => deletePackingEntry(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['packing-entries'] })
+      queryClient.invalidateQueries({ queryKey: ['open-orders'] })
       toast.success('Packing entry deleted')
     },
   })
@@ -281,6 +297,30 @@ export default function PackingPage() {
               </select>
             </div>
 
+            <div className="space-y-1.5">
+              <Label className="text-xs">Production Order (optional — links packing rejects)</Label>
+              <select
+                className="w-full h-10 px-3 rounded-md border text-sm bg-background"
+                value={form.production_order_id}
+                onChange={(e) => {
+                  const ord = openOrders?.find((o) => o.id === e.target.value)
+                  setForm({
+                    ...form,
+                    production_order_id: e.target.value,
+                    item_id: ord ? ord.item_id : form.item_id,
+                    batch_number: ord ? ord.batch_number : form.batch_number,
+                  })
+                }}
+              >
+                <option value="">Standalone packing run</option>
+                {openOrders?.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.order_number} — {o.item?.item_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs">Packing Date *</Label>
@@ -341,10 +381,12 @@ export default function PackingPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Batch Number</Label>
+                <Label className="text-xs">Batch Number (Auto)</Label>
                 <Input
-                  value={form.batch_number}
-                  onChange={(e) => setForm({ ...form, batch_number: e.target.value })}
+                  readOnly
+                  disabled
+                  className="font-mono bg-muted/50"
+                  value={form.production_order_id && form.batch_number ? form.batch_number : (packBatchPreview || 'Loading...')}
                 />
               </div>
             </div>

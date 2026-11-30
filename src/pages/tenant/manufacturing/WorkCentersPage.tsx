@@ -5,6 +5,7 @@ import {
   createWorkCenter,
   updateWorkCenter,
   deleteWorkCenter,
+  fetchNextSequencePreview,
   type WorkCenter,
 } from '@/api/manufacturing'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -49,6 +50,12 @@ export default function WorkCentersPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['work-centers', search],
     queryFn: () => fetchWorkCenters({ search, all: true }).then((r) => r.data.data),
+  })
+
+  const { data: wcCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'work_center'],
+    queryFn: () => fetchNextSequencePreview('work_center').then((r) => r.data.data.next_number),
+    enabled: modalOpen && !editingCenter,
   })
 
   const saveMutation = useMutation({
@@ -233,13 +240,13 @@ export default function WorkCentersPage() {
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="code" className="text-xs">Machine Code *</Label>
+                <Label htmlFor="code" className="text-xs">Machine Code (Auto)</Label>
                 <Input
                   id="code"
-                  required
-                  placeholder="e.g. INJ-01"
-                  value={formData.code}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                  readOnly
+                  disabled
+                  className="font-mono bg-muted/50"
+                  value={editingCenter ? formData.code : (wcCodePreview || 'Loading...')}
                 />
               </div>
               <div className="space-y-1.5">

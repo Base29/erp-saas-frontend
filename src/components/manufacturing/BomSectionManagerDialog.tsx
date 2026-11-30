@@ -7,6 +7,7 @@ import {
   createBomSection,
   updateBomSection,
   deleteBomSection,
+  fetchNextSequencePreview,
   type BomSection,
 } from '@/api/manufacturing'
 import {
@@ -64,6 +65,12 @@ export function BomSectionManagerDialog({
     queryKey: ['bom-sections', search],
     queryFn: () => fetchBomSections({ search }).then((r) => r.data.data),
     enabled: open,
+  })
+
+  const { data: sectionCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'bom_section'],
+    queryFn: () => fetchNextSequencePreview('bom_section').then((r) => r.data.data.next_number),
+    enabled: open && !editingSection,
   })
 
   const saveMutation = useMutation({
@@ -218,12 +225,12 @@ export function BomSectionManagerDialog({
                 </div>
 
                 <div className="sm:col-span-3 space-y-1">
-                  <Label className="text-[11px]">Section Code</Label>
+                  <Label className="text-[11px]">Section Code (Auto)</Label>
                   <Input
-                    placeholder="e.g. MOLD, ASSY"
-                    className="h-8 text-xs font-mono uppercase"
-                    value={formData.code}
-                    onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                    readOnly
+                    disabled
+                    className="h-8 text-xs font-mono uppercase bg-muted/50"
+                    value={editingSection ? formData.code : (sectionCodePreview || 'Loading...')}
                   />
                 </div>
 

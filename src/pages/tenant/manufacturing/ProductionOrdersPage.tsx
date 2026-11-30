@@ -5,6 +5,7 @@ import {
   createOrder,
   updateOrderStatus,
   deleteOrder,
+  fetchNextSequencePreview,
   type ProductionOrder,
 } from '@/api/manufacturing'
 import apiClient from '@/api/client'
@@ -59,6 +60,12 @@ export default function ProductionOrdersPage() {
   const { data: orders, isLoading } = useQuery({
     queryKey: ['orders', search],
     queryFn: () => fetchOrders({ search }).then((r) => r.data.data),
+  })
+
+  const { data: batchPreview } = useQuery({
+    queryKey: ['sequence-preview', 'production_batch'],
+    queryFn: () => fetchNextSequencePreview('production_batch').then((r) => r.data.data.next_number),
+    enabled: modalOpen,
   })
 
   const createMutation = useMutation({
@@ -339,11 +346,12 @@ export default function ProductionOrdersPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Batch / Lot # (optional)</Label>
+                <Label className="text-xs">Batch / Lot # (Auto)</Label>
                 <Input
-                  placeholder="Auto-generated if empty"
-                  value={formData.batch_number}
-                  onChange={(e) => setFormData({ ...formData, batch_number: e.target.value })}
+                  readOnly
+                  disabled
+                  className="font-mono bg-muted/50"
+                  value={batchPreview || 'Loading...'}
                 />
               </div>
               <div className="space-y-1.5">
