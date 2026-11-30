@@ -124,8 +124,11 @@ export interface Sequence {
 export const fetchSequences = (params?: Record<string, string | number | boolean>) =>
   apiClient.get<PaginatedResponse<Sequence>>('/v1/settings/sequences', { params })
 
-export const updateSequence = (id: string, payload: Partial<Sequence>) =>
-  apiClient.patch<{ data: Sequence }>(`/v1/settings/sequences/${id}`, payload)
+export const previewSequence = (documentType: string) =>
+  apiClient.get<{ data: { document_type: string; next_number: string } }>(`/v1/sequences/${documentType}/preview`)
+
+export const updateSequence = (documentType: string, payload: Partial<Sequence>) =>
+  apiClient.patch<{ data: Sequence }>(`/v1/settings/sequences/${documentType}`, payload)
 
 // ── Users ─────────────────────────────────────────────────────────────────────
 export interface TenantUser {

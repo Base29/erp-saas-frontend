@@ -148,10 +148,11 @@ export default function ProjectFormModal({ project, open, onOpenChange }: Projec
               <Input
                 id="project_code"
                 placeholder={isEdit ? '' : 'Auto-generated (e.g. PRJ-00001)'}
-                disabled={isEdit}
+                readOnly
+                disabled
+                className="bg-muted font-mono cursor-not-allowed"
                 {...register('project_code')}
               />
-              <p className="text-xs text-muted-foreground">Leave blank to auto-generate sequence.</p>
             </div>
 
             <div className="space-y-1.5">

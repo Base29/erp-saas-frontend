@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Plus, Pencil } from 'lucide-react'
-import { fetchWarehouses, createWarehouse, updateWarehouse, type Warehouse } from '@/api/tenant'
+import { fetchWarehouses, createWarehouse, updateWarehouse, previewSequence, type Warehouse } from '@/api/tenant'
 import DataTable from '@/components/DataTable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +17,7 @@ import { canWrite } from '@/utils/permissions'
 import type { ColumnDef } from '@tanstack/react-table'
 
 const schema = z.object({
-  warehouse_code: z.string().min(1, 'Required'),
+  warehouse_code: z.string().max(50, 'Max 50 characters').optional().default(''),
   warehouse_name: z.string().min(1, 'Required'),
   location_description: z.string().nullable().default(null),
   is_active: z.boolean().default(true),
@@ -43,6 +43,12 @@ export default function WarehousesPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['warehouses', queryParams],
     queryFn: () => fetchWarehouses(queryParams).then((r) => r.data),
+  })
+
+  const { data: nextCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'warehouse'],
+    queryFn: () => previewSequence('warehouse').then((r) => r.data.data.next_number),
+    enabled: open && !editing,
   })
 
   const warehouses = data?.data ?? []
@@ -141,7 +147,13 @@ export default function WarehousesPage() {
           <form onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 py-2">
             <div className="space-y-1">
               <Label>Warehouse Code</Label>
-              <Input {...register('warehouse_code')} placeholder="e.g. WH-01" />
+              <Input
+                {...register('warehouse_code')}
+                value={editing ? editing.warehouse_code : (nextCodePreview || 'Auto-generated (e.g. WH-00001)')}
+                readOnly
+                disabled
+                className="bg-muted font-mono cursor-not-allowed"
+              />
               {errors.warehouse_code && <p className="text-xs text-destructive">{errors.warehouse_code.message}</p>}
             </div>
             <div className="space-y-1">

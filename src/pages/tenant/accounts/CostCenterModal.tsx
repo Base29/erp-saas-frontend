@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createCostCenter,
   updateCostCenter,
+  previewSequence,
   type CostCenter,
 } from '@/api/tenant'
 import {
@@ -20,7 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const schema = z.object({
-  code: z.string().min(1, 'Code is required'),
+  code: z.string().max(50, 'Max 50 characters').optional().default(''),
   name: z.string().min(1, 'Name is required'),
   is_active: z.boolean().default(true),
 })
@@ -36,6 +37,12 @@ interface CostCenterModalProps {
 export default function CostCenterModal({ costCenter, open, onOpenChange }: CostCenterModalProps) {
   const qc = useQueryClient()
   const isEdit = !!costCenter
+
+  const { data: nextCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'cost_center'],
+    queryFn: () => previewSequence('cost_center').then((r) => r.data.data.next_number),
+    enabled: open && !isEdit,
+  })
 
   const {
     register,
@@ -85,7 +92,14 @@ export default function CostCenterModal({ costCenter, open, onOpenChange }: Cost
         <form onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="code">Code</Label>
-            <Input id="code" {...register('code')} placeholder="e.g. HR, SALES, PROJECT-A" />
+            <Input
+              id="code"
+              {...register('code')}
+              value={isEdit ? costCenter!.code : (nextCodePreview || 'Auto-generated (e.g. CC-00001)')}
+              readOnly
+              disabled
+              className="bg-muted font-mono cursor-not-allowed"
+            />
             {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
           </div>
 

@@ -7,7 +7,7 @@ import { Plus, Pencil, Upload } from 'lucide-react'
 import BulkImportModal from '@/components/import/BulkImportModal'
 import {
   fetchCustomersFull, fetchCustomerCategories, fetchCustomerGroups, fetchUsers,
-  createCustomer, updateCustomer,
+  createCustomer, updateCustomer, previewSequence,
   type CustomerFull, type CustomerCategory, type CustomerGroup, type TenantUser,
 } from '@/api/tenant'
 import DataTable from '@/components/DataTable'
@@ -22,7 +22,7 @@ import { canWrite } from '@/utils/permissions'
 import type { ColumnDef } from '@tanstack/react-table'
 
 const schema = z.object({
-  customer_code: z.string().min(1, 'Required'),
+  customer_code: z.string().max(50, 'Max 50 characters').optional().default(''),
   name: z.string().min(1, 'Required'),
   customer_category_id: z.string().nullable().default(null),
   customer_group_id: z.string().nullable().default(null),
@@ -71,6 +71,12 @@ export default function CustomersPage() {
   const { data: users = [] } = useQuery({
     queryKey: ['tenant-users', 'sales_person'],
     queryFn: () => fetchUsers({ role: 'sales_person', is_active: 1, per_page: 500 }).then((r) => r.data.data ?? r.data),
+  })
+
+  const { data: nextCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'customer'],
+    queryFn: () => previewSequence('customer').then((r) => r.data.data.next_number),
+    enabled: open && !editing,
   })
 
 
@@ -207,7 +213,13 @@ export default function CustomersPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label>Customer Code</Label>
-                <Input {...register('customer_code')} placeholder="CUST-001" />
+                <Input
+                  {...register('customer_code')}
+                  value={editing ? editing.customer_code : (nextCodePreview || 'Auto-generated (e.g. CUST-00001)')}
+                  readOnly
+                  disabled
+                  className="bg-muted font-mono cursor-not-allowed"
+                />
                 {errors.customer_code && <p className="text-xs text-destructive">{errors.customer_code.message}</p>}
               </div>
               <div className="space-y-1">

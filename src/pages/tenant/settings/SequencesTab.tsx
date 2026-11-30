@@ -27,8 +27,8 @@ export default function SequencesTab() {
   const sequences = data?.data ?? []
 
   const save = useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: Partial<Sequence> }) =>
-      updateSequence(id, payload),
+    mutationFn: ({ documentType, payload }: { documentType: string; payload: Partial<Sequence> }) =>
+      updateSequence(documentType, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sequences'] })
       setEditing(null)
@@ -98,7 +98,7 @@ export default function SequencesTab() {
           <div className="flex gap-1 justify-end">
             {isEditing ? (
               <>
-                <Button size="sm" onClick={() => save.mutate({ id: row.original.id, payload: draft })} disabled={save.isPending}>Save</Button>
+                <Button size="sm" onClick={() => save.mutate({ documentType: row.original.document_type, payload: draft })} disabled={save.isPending}>Save</Button>
                 <Button size="sm" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
               </>
             ) : (

@@ -515,15 +515,11 @@ export default function ItemsPage() {
                 </div>
                 <Input
                   {...register('item_code')}
-                  disabled={Boolean(editing)}
+                  readOnly
+                  disabled
                   placeholder={editing ? 'Item code' : 'Auto-generated (e.g. ITM-00001)'}
-                  className={editing ? 'bg-muted cursor-not-allowed' : ''}
+                  className="bg-muted font-mono cursor-not-allowed"
                 />
-                {!editing ? (
-                  <p className="text-[11px] text-muted-foreground">Leave blank to auto-generate sequence.</p>
-                ) : (
-                  <p className="text-[11px] text-muted-foreground">Item code cannot be changed once created.</p>
-                )}
                 {errors.item_code && <p className="text-xs text-destructive">{errors.item_code.message}</p>}
               </div>
 
