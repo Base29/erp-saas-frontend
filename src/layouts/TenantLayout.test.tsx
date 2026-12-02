@@ -163,4 +163,42 @@ describe('TenantLayout', () => {
     // Other groups like Accounts should be closed
     expect(chartOfAccountsContainer).toHaveClass('max-h-0')
   })
+
+  it('opens change password dialog from sidebar footer action', () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <TenantLayout />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    const changePwdButtons = screen.getAllByLabelText('Change Password')
+    fireEvent.click(changePwdButtons[0])
+
+    expect(screen.getByText('Update your account password. All other active sessions will be signed out.')).toBeInTheDocument()
+  })
+
+  it('allows non-admin tenant user to open change password dialog', () => {
+    useAuthStore.setState({
+      user: { id: 2, name: 'Viewer User', email: 'viewer@test.com' },
+      role: 'viewer',
+      token: 'fake-token',
+      activeModules: ['accounts', 'sales', 'inventory'],
+      permissions: ['sales.read'],
+    })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <TenantLayout />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    const changePwdButtons = screen.getAllByLabelText('Change Password')
+    fireEvent.click(changePwdButtons[0])
+
+    expect(screen.getByText('Update your account password. All other active sessions will be signed out.')).toBeInTheDocument()
+  })
 })

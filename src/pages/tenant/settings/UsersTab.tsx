@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import SettingsHeaderActions from './SettingsHeaderActions'
 import UserPermissionsModal from './UserPermissionsModal'
+import { ChangePasswordDialog } from '@/components/tenant/ChangePasswordDialog'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -121,6 +122,7 @@ export default function UsersTab() {
   const [resetUser, setResetUser] = useState<TenantUser | null>(null)
   const [newPassword, setNewPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
 
   // Filters and pagination for Users
   const [page, setPage] = useState(1)
@@ -544,6 +546,9 @@ export default function UsersTab() {
       {/* Header and Actions */}
       <SettingsHeaderActions>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setChangePasswordOpen(true)} className="gap-2">
+            <KeyRound className="h-4 w-4" /> Change My Password
+          </Button>
           <Button variant="outline" size="sm" onClick={openInviteModal} className="gap-2">
             <Mail className="h-4 w-4" /> Invite User
           </Button>
@@ -992,18 +997,34 @@ export default function UsersTab() {
                   type={showPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="pr-10 font-mono text-sm"
+                  className="pr-16 font-mono text-sm"
                   placeholder="Min. 8 characters"
                   required
                   minLength={8}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Copy password"
+                    title="Copy password"
+                    onClick={() => {
+                      if (!newPassword) return
+                      navigator.clipboard.writeText(newPassword)
+                      toast.success('Password copied to clipboard.')
+                    }}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1087,6 +1108,11 @@ export default function UsersTab() {
         open={Boolean(permUser)}
         onOpenChange={(open) => !open && setPermUser(null)}
         user={permUser}
+      />
+
+      <ChangePasswordDialog
+        open={changePasswordOpen}
+        onOpenChange={setChangePasswordOpen}
       />
     </div>
   )

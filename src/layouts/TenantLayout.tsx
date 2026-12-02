@@ -42,7 +42,9 @@ import {
   Megaphone,
   Factory,
   Cpu,
+  KeyRound,
 } from 'lucide-react'
+import { ChangePasswordDialog } from '@/components/tenant/ChangePasswordDialog'
 import { useAuthStore, type UserRole } from '@/store/authStore'
 import { tenantLogout, tenantMe } from '@/api/tenant'
 import { canAccessSection, isModuleActive, isExtensionActive, ROLE_LABELS, hasPermission } from '@/utils/permissions'
@@ -247,6 +249,7 @@ interface SidebarContentProps {
   role: UserRole | null
   user: { name?: string; email?: string } | null
   onLogout: () => void
+  onChangePassword: () => void
   pathname: string
   expandedGroup: string | null
   onToggleGroup: (groupLabel: string) => void
@@ -258,6 +261,7 @@ function SidebarContent({
   role,
   user,
   onLogout,
+  onChangePassword,
   pathname,
   expandedGroup,
   onToggleGroup,
@@ -389,15 +393,27 @@ function SidebarContent({
                 </div>
               </div>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
-              title="Logout"
-              onClick={onLogout}
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </Button>
+            <div className="flex items-center gap-0.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-primary shrink-0"
+                title="Change Password"
+                aria-label="Change Password"
+                onClick={onChangePassword}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
+                title="Logout"
+                onClick={onLogout}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         ) : (
           <Button
@@ -422,6 +438,7 @@ export default function TenantLayout() {
   const location = useLocation()
   const queryClient = useQueryClient()
   const [companies, setCompanies] = useState<Company[]>([])
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
 
   // Live subscription status & remaining days countdown for tenant admin
   const { data: subData } = useQuery({
@@ -584,6 +601,7 @@ export default function TenantLayout() {
           role={role}
           user={user}
           onLogout={handleLogout}
+          onChangePassword={() => setChangePasswordOpen(true)}
           pathname={location.pathname}
           expandedGroup={expandedGroup}
           onToggleGroup={toggleGroup}
@@ -626,6 +644,10 @@ export default function TenantLayout() {
           role={role}
           user={user}
           onLogout={handleLogout}
+          onChangePassword={() => {
+            setIsMobileMenuOpen(false)
+            setChangePasswordOpen(true)
+          }}
           pathname={location.pathname}
           expandedGroup={expandedGroup}
           onToggleGroup={toggleGroup}
@@ -736,21 +758,51 @@ export default function TenantLayout() {
             <NotificationBell />
 
             {/* User Pill / Profile */}
-            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-border/70">
-              <div className="h-7 w-7 rounded-full bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center shrink-0">
-                {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
-              </div>
-              <div className="hidden md:flex flex-col text-left">
-                <span className="text-xs font-semibold text-foreground leading-tight truncate max-w-[120px]">
-                  {user?.name}
-                </span>
-                {role && (
-                  <span className="text-[10px] text-muted-foreground leading-tight">
-                    {ROLE_LABELS[role]}
-                  </span>
-                )}
-              </div>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  className="flex items-center gap-2 pl-2 border-l border-border/70 rounded-md py-1 pr-1.5 hover:bg-accent/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="h-7 w-7 rounded-full bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center shrink-0">
+                    {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                  </div>
+                  <div className="hidden md:flex flex-col text-left">
+                    <span className="text-xs font-semibold text-foreground leading-tight truncate max-w-[120px]">
+                      {user?.name}
+                    </span>
+                    {role && (
+                      <span className="text-[10px] text-muted-foreground leading-tight">
+                        {ROLE_LABELS[role]}
+                      </span>
+                    )}
+                  </div>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-xs font-semibold leading-none text-foreground">{user?.name}</p>
+                    <p className="text-[11px] leading-none text-muted-foreground truncate">{user?.email}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setChangePasswordOpen(true)} className="gap-2 cursor-pointer">
+                  <KeyRound className="h-3.5 w-3.5 text-primary" />
+                  <span>Change Password</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="gap-2 cursor-pointer text-destructive focus:text-destructive"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Logout</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
@@ -850,6 +902,8 @@ export default function TenantLayout() {
           <GenieAssistantDrawer />
         </>
       )}
+
+      <ChangePasswordDialog open={changePasswordOpen} onOpenChange={setChangePasswordOpen} />
     </div>
   )
 }

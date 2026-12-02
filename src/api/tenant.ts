@@ -11,6 +11,12 @@ export const tenantLogout = () => apiClient.post('/v1/auth/logout')
 
 export const tenantMe = () => apiClient.get<{ data?: AuthUser; user?: AuthUser }>('/v1/auth/me')
 
+export const changePassword = (payload: {
+  current_password: string
+  password: string
+  password_confirmation: string
+}) => apiClient.post<{ message: string }>('/v1/auth/password', payload)
+
 // ── Dashboard ────────────────────────────────────────────────────────────────
 export interface DashboardSummary {
   financials: {
