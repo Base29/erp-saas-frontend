@@ -164,7 +164,23 @@ describe('TenantLayout', () => {
     expect(chartOfAccountsContainer).toHaveClass('max-h-0')
   })
 
-  it('opens change password dialog from sidebar footer action', () => {
+  it('does not render user name or avatar in the sidebar', () => {
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <TenantLayout />
+        </BrowserRouter>
+      </QueryClientProvider>
+    )
+
+    const sidebars = container.querySelectorAll('aside')
+    expect(sidebars.length).toBeGreaterThan(0)
+    sidebars.forEach((sidebar) => {
+      expect(sidebar.textContent).not.toContain('Admin User')
+    })
+  })
+
+  it('opens change password dialog from header account menu', () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/dashboard']}>
@@ -173,8 +189,10 @@ describe('TenantLayout', () => {
       </QueryClientProvider>
     )
 
-    const changePwdButtons = screen.getAllByLabelText('Change Password')
-    fireEvent.click(changePwdButtons[0])
+    const accountMenuTrigger = screen.getByLabelText('Account menu')
+    fireEvent.pointerDown(accountMenuTrigger, { button: 0, ctrlKey: false })
+    fireEvent.click(accountMenuTrigger)
+    fireEvent.click(screen.getByText('Change Password'))
 
     expect(screen.getByText('Update your account password. All other active sessions will be signed out.')).toBeInTheDocument()
   })
@@ -196,8 +214,10 @@ describe('TenantLayout', () => {
       </QueryClientProvider>
     )
 
-    const changePwdButtons = screen.getAllByLabelText('Change Password')
-    fireEvent.click(changePwdButtons[0])
+    const accountMenuTrigger = screen.getByLabelText('Account menu')
+    fireEvent.pointerDown(accountMenuTrigger, { button: 0, ctrlKey: false })
+    fireEvent.click(accountMenuTrigger)
+    fireEvent.click(screen.getByText('Change Password'))
 
     expect(screen.getByText('Update your account password. All other active sessions will be signed out.')).toBeInTheDocument()
   })

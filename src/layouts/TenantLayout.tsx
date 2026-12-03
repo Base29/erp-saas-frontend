@@ -247,9 +247,6 @@ interface SidebarContentProps {
   collapsed?: boolean
   onNavItemClick?: () => void
   role: UserRole | null
-  user: { name?: string; email?: string } | null
-  onLogout: () => void
-  onChangePassword: () => void
   pathname: string
   expandedGroup: string | null
   onToggleGroup: (groupLabel: string) => void
@@ -259,9 +256,6 @@ function SidebarContent({
   collapsed = false,
   onNavItemClick = () => {},
   role,
-  user,
-  onLogout,
-  onChangePassword,
   pathname,
   expandedGroup,
   onToggleGroup,
@@ -376,57 +370,6 @@ function SidebarContent({
           )
         })}
       </nav>
-
-      {/* User & Logout Footer */}
-      <div className={cn('p-3 border-t border-border/70 shrink-0 bg-card/50', collapsed && 'p-2 flex justify-center')}>
-        {!collapsed ? (
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 overflow-hidden min-w-0">
-              <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center shrink-0">
-                {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
-              </div>
-              <div className="overflow-hidden min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">{user?.name}</p>
-                <div className="flex items-center gap-1.5">
-                  <p className="text-[10px] text-muted-foreground truncate">{role ? ROLE_LABELS[role] : user?.email}</p>
-                  <span className="text-[9px] text-muted-foreground/70 font-mono">({version})</span>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-0.5 shrink-0">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-primary shrink-0"
-                title="Change Password"
-                aria-label="Change Password"
-                onClick={onChangePassword}
-              >
-                <KeyRound className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
-                title="Logout"
-                onClick={onLogout}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-            title="Logout"
-            onClick={onLogout}
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
-        )}
-      </div>
     </>
   )
 }
@@ -599,9 +542,6 @@ export default function TenantLayout() {
         <SidebarContent
           collapsed={isCollapsed}
           role={role}
-          user={user}
-          onLogout={handleLogout}
-          onChangePassword={() => setChangePasswordOpen(true)}
           pathname={location.pathname}
           expandedGroup={expandedGroup}
           onToggleGroup={toggleGroup}
@@ -642,12 +582,6 @@ export default function TenantLayout() {
         <SidebarContent
           onNavItemClick={() => setIsMobileMenuOpen(false)}
           role={role}
-          user={user}
-          onLogout={handleLogout}
-          onChangePassword={() => {
-            setIsMobileMenuOpen(false)
-            setChangePasswordOpen(true)
-          }}
           pathname={location.pathname}
           expandedGroup={expandedGroup}
           onToggleGroup={toggleGroup}

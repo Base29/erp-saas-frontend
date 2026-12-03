@@ -87,14 +87,14 @@ export default function DataMigrationPage() {
       templateType: 'bank_statements',
     },
     {
-      id: 'manual_journals',
-      title: 'Manual Journals',
+      id: 'journal_vouchers',
+      title: 'Journal Vouchers',
       icon: FileSpreadsheet,
       badge: 'CSV',
-      description: 'Import multi-line balanced journal entries with automated zero-sum debit/credit balance validation.',
+      description: 'Import multi-line balanced journal vouchers with automated zero-sum debit/credit balance validation.',
       destinationUrl: '/accounts/journal-vouchers',
       destinationLabel: 'View Journal Vouchers',
-      templateType: 'manual_journal',
+      templateType: 'journal_vouchers',
     },
     {
       id: 'general_ledger',
@@ -125,7 +125,7 @@ export default function DataMigrationPage() {
         <div className="text-xs text-muted-foreground space-y-1">
           <p className="font-medium text-foreground">Migration Best Practices</p>
           <p>
-            1. We recommend importing in sequence: <strong>Chart of Accounts</strong> first, followed by <strong>Customers & Vendors</strong>, and then <strong>Journals / Historical General Ledger</strong>.
+            1. We recommend importing in sequence: <strong>Chart of Accounts</strong> first, followed by <strong>Customers & Vendors</strong>, and then <strong>Journal Vouchers / Historical General Ledger</strong>.
           </p>
           <p>
             2. Every file undergoes a safe dry-run validation check before committing, so you can preview rows and inspect any formatting errors without corrupting existing records.
@@ -262,12 +262,12 @@ export default function DataMigrationPage() {
         getExtraOptions={() => ({ bank_account_id: selectedBankAccountId })}
       />
 
-      {/* Manual Journals Modal */}
+      {/* Journal Vouchers Modal */}
       <BulkImportModal
-        open={activeModal === 'manual_journals'}
+        open={activeModal === 'journal_vouchers'}
         onOpenChange={(open) => !open && setActiveModal(null)}
-        type="manual_journal"
-        title="Import Manual Journals"
+        type="journal_vouchers"
+        title="Import Journal Vouchers"
         description="Upload CSV containing balanced journal voucher entries. Debits and credits must balance to zero."
       />
 

@@ -440,8 +440,8 @@ export default function JournalVouchersPage() {
       <BulkImportModal
         open={importOpen}
         onOpenChange={setImportOpen}
-        type="manual_journal"
-        title="Import Manual Journals"
+        type="journal_vouchers"
+        title="Import Journal Vouchers"
         description="Upload CSV containing balanced journal vouchers. Total debits and credits must equal zero."
         onSuccess={() => qc.invalidateQueries({ queryKey: ['journal-vouchers'] })}
       />
