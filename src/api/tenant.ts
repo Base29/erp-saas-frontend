@@ -112,18 +112,31 @@ export const deleteFiscalPeriod = (id: string) =>
   apiClient.delete(`/v1/settings/fiscal-periods/${id}`)
 
 // ── Tax Settings ──────────────────────────────────────────────────────────────
+export type TaxType = 'sales' | 'purchase' | 'both' | 'withholding' | 'exempt' | 'other'
+
 export interface TaxSetting {
   id: string
   name: string
+  code?: string | null
+  tax_type?: TaxType
   rate_percentage: number
+  description?: string | null
   is_active: boolean
 }
+
+export type TaxSettingPayload = Omit<TaxSetting, 'id' | 'code'>
 
 export const fetchTaxSettings = (params?: Record<string, string | number | boolean>) =>
   apiClient.get<PaginatedResponse<TaxSetting>>('/v1/settings/tax', { params })
 
-export const upsertTaxSetting = (payload: Omit<TaxSetting, 'id'>) =>
+export const createTaxSetting = (payload: TaxSettingPayload) =>
   apiClient.post<{ data: TaxSetting }>('/v1/settings/tax', payload)
+
+export const updateTaxSetting = (id: string, payload: Partial<TaxSettingPayload>) =>
+  apiClient.patch<{ data: TaxSetting }>(`/v1/settings/tax/${id}`, payload)
+
+export const deleteTaxSetting = (id: string) =>
+  apiClient.delete(`/v1/settings/tax/${id}`)
 
 // ── Sequences ─────────────────────────────────────────────────────────────────
 export interface Sequence {
