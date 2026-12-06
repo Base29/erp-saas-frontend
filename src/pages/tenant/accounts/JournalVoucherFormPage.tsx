@@ -622,10 +622,10 @@ export default function JournalVoucherFormPage() {
                 <tr>
                   <td colSpan={4} className="px-3 py-2 text-sm font-medium text-right">Totals</td>
                   <td className="px-3 py-2 text-right font-mono font-medium">
-                    {totalDebit.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
+                    {totalDebit.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </td>
                   <td className="px-3 py-2 text-right font-mono font-medium">
-                    {totalCredit.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
+                    {totalCredit.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </td>
                   {!isReadOnly && <td />}
                 </tr>

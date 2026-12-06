@@ -8,9 +8,7 @@ import { Label } from '@/components/ui/label'
 import SearchableSelect from '@/components/ui/SearchableSelect'
 import { ReportPagination } from '@/components/ReportPagination'
 
-function fmt(n: number) {
-  return n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatNumber as fmt } from '@/utils/format'
 
 function PLDetailRow({ label, amount, isTotal = false, isFinal = false }: { label: string, amount: number, isTotal?: boolean, isFinal?: boolean }) {
   return (

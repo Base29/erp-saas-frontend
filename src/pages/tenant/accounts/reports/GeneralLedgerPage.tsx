@@ -45,9 +45,7 @@ type GLRow = {
   }>
 }
 
-function fmt(n: number) {
-  return (n || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatNumber as fmt } from '@/utils/format'
 
 const VOUCHER_TYPE_LABELS: Record<string, string> = {
   general: 'Journal Entry',

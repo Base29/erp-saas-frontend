@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatDate } from '@/utils/format'
+import { formatCurrency, formatDate } from '@/utils/format'
 import { X } from 'lucide-react'
 
 type ReportTab = 'sales-register' | 'receivables-aging'
@@ -150,9 +150,9 @@ export default function SalesReportsPage() {
                       <td className="px-3 py-2 font-mono text-xs">{row.invoice_number}</td>
                       <td className="px-3 py-2">{formatDate(row.invoice_date)}</td>
                       <td className="px-3 py-2">{row.customer_name}</td>
-                      <td className="px-3 py-2 text-right">PKR {Number(row.subtotal).toLocaleString()}</td>
-                      <td className="px-3 py-2 text-right">PKR {Number(row.tax_amount).toLocaleString()}</td>
-                      <td className="px-3 py-2 text-right font-medium">PKR {Number(row.total_amount).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right">{formatCurrency(row.subtotal)}</td>
+                      <td className="px-3 py-2 text-right">{formatCurrency(row.tax_amount)}</td>
+                      <td className="px-3 py-2 text-right font-medium">{formatCurrency(row.total_amount)}</td>
                       <td className="px-3 py-2"><Badge variant={row.payment_status === 'paid' ? 'success' : 'outline'}>{row.payment_status}</Badge></td>
                     </tr>
                   ))}
@@ -232,7 +232,7 @@ export default function SalesReportsPage() {
                       <td className="px-3 py-2 text-right">{Number(row.days_31_60).toLocaleString()}</td>
                       <td className="px-3 py-2 text-right">{Number(row.days_61_90).toLocaleString()}</td>
                       <td className="px-3 py-2 text-right">{Number(row.over_90).toLocaleString()}</td>
-                      <td className="px-3 py-2 text-right font-medium">PKR {Number(row.total).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right font-medium">{formatCurrency(row.total)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/select'
 import { fetchSuppliers } from '@/api/tenant'
 import { procurementApi, type Rfq } from '@/api/procurement'
-import { formatCurrency } from '@/utils/format'
+import { formatCurrency, getActiveCurrency } from '@/utils/format'
 
 interface SupplierQuoteModalProps {
   open: boolean
@@ -57,7 +57,7 @@ export default function SupplierQuoteModal({
     d.setDate(d.getDate() + 30)
     return d.toISOString().slice(0, 10)
   })
-  const [currencyCode, setCurrencyCode] = useState('USD')
+  const [currencyCode, setCurrencyCode] = useState(() => getActiveCurrency())
   const [leadTimeDays, setLeadTimeDays] = useState(7)
   const [paymentTerms, setPaymentTerms] = useState('Net 30')
   const [lines, setLines] = useState<QuoteLineInput[]>([])
@@ -81,7 +81,7 @@ export default function SupplierQuoteModal({
     const d = new Date()
     d.setDate(d.getDate() + 30)
     setValidUntil(d.toISOString().slice(0, 10))
-    setCurrencyCode('USD')
+    setCurrencyCode(getActiveCurrency())
     setLeadTimeDays(7)
     setPaymentTerms('Net 30')
     setErrorMsg('')

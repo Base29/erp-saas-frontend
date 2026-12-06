@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { fetchCompanies, createCompany, updateCompany, uploadCompanyLogo, deleteCompanyLogo, deleteCompany, type Company } from '@/api/tenant'
+import { CURRENCIES, DEFAULT_CURRENCY } from '@/utils/currencies'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import DataTable from '@/components/DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
 import { useAuthStore } from '@/store/authStore'
@@ -35,6 +43,7 @@ const schema = z.object({
   address: z.string().optional(),
   registration_number: z.string().optional(),
   tax_number: z.string().optional(),
+  base_currency: z.string().length(3, 'Base currency must be a 3-letter ISO code'),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -49,7 +58,7 @@ export default function CompaniesTab() {
   const [logoError, setLogoError] = useState<string | null>(null)
   const logoInputRef = useRef<HTMLInputElement | null>(null)
   const [page, setPage] = useState(1)
-  const { activeCompanyId, setActiveCompanyId } = useAuthStore()
+  const { activeCompanyId, setActiveCompanyId, setActiveCompanyCurrency } = useAuthStore()
 
   useEffect(() => {
     return () => {
@@ -122,6 +131,7 @@ export default function CompaniesTab() {
       address: v.address || null,
       registration_number: v.registration_number || null,
       tax_number: v.tax_number || null,
+      base_currency: v.base_currency || DEFAULT_CURRENCY,
       is_active: true,
       logo: logoFile,
     }),
@@ -143,8 +153,12 @@ export default function CompaniesTab() {
         address: v.address || null,
         registration_number: v.registration_number || null,
         tax_number: v.tax_number || null,
+        base_currency: v.base_currency || DEFAULT_CURRENCY,
         is_active: true,
       })
+      if (companyId === activeCompanyId && v.base_currency) {
+        setActiveCompanyCurrency(v.base_currency)
+      }
       if (logoFile) {
         return uploadCompanyLogo(companyId, logoFile)
       }
@@ -165,8 +179,11 @@ export default function CompaniesTab() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['companies'] }),
   })
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    defaultValues: {
+      base_currency: DEFAULT_CURRENCY,
+    },
   })
 
   const onSubmit = (v: FormValues) => {
@@ -188,6 +205,7 @@ export default function CompaniesTab() {
       address: company.address ?? '',
       registration_number: company.registration_number ?? '',
       tax_number: company.tax_number ?? '',
+      base_currency: company.base_currency || DEFAULT_CURRENCY,
     })
     setOpen(true)
   }
@@ -228,6 +246,15 @@ export default function CompaniesTab() {
     {
       accessorKey: 'tax_number',
       header: 'Tax #',
+    },
+    {
+      accessorKey: 'base_currency',
+      header: 'Base Currency',
+      cell: ({ row }) => (
+        <Badge variant="outline" className="font-mono text-xs">
+          {row.original.base_currency || DEFAULT_CURRENCY}
+        </Badge>
+      ),
     },
     {
       accessorKey: 'is_active',
@@ -271,7 +298,7 @@ export default function CompaniesTab() {
   return (
     <div className="space-y-4">
       <SettingsHeaderActions>
-        <Button size="sm" onClick={() => { setEditingCompany(null); resetLogoState(null); reset({ name: '', email: '', phone: '', website: '', address: '', registration_number: '', tax_number: '' }); setOpen(true) }}>
+        <Button size="sm" onClick={() => { setEditingCompany(null); resetLogoState(null); reset({ name: '', email: '', phone: '', website: '', address: '', registration_number: '', tax_number: '', base_currency: DEFAULT_CURRENCY }); setOpen(true) }}>
           <Plus className="h-4 w-4 mr-2" /> Add Company
         </Button>
       </SettingsHeaderActions>
@@ -392,6 +419,30 @@ export default function CompaniesTab() {
               <div className="space-y-1">
                 <Label htmlFor="c-tax">Tax Number</Label>
                 <Input id="c-tax" {...register('tax_number')} />
+              </div>
+
+              <div className="col-span-2 space-y-1">
+                <Label htmlFor="c-currency">Base Currency</Label>
+                <Controller
+                  name="base_currency"
+                  control={control}
+                  render={({ field }) => (
+                    <Select value={field.value || DEFAULT_CURRENCY} onValueChange={field.onChange}>
+                      <SelectTrigger id="c-currency">
+                        <SelectValue placeholder="Select base currency" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CURRENCIES.map((c) => (
+                          <SelectItem key={c.code} value={c.code}>
+                            {c.code} — {c.name} ({c.symbol})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <p className="text-[11px] text-muted-foreground">Used as the default currency for all transactions and reports in this company.</p>
+                {errors.base_currency && <p className="text-xs text-destructive">{errors.base_currency.message}</p>}
               </div>
             </div>
 

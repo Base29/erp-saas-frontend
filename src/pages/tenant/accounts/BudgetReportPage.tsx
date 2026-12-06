@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ArrowLeft, Download, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { formatCurrency as formatAppCurrency } from '@/utils/format'
 
 export default function BudgetReportPage() {
   const { id } = useParams<{ id: string }>()
@@ -19,8 +20,8 @@ export default function BudgetReportPage() {
   if (isLoading) return <div className="p-20 text-center">Generating report...</div>
   if (!report) return <div className="p-20 text-center">Report not found.</div>
 
-  const formatCurrency = (val: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val)
+  const formatCurrency = (val: number) =>
+    formatAppCurrency(val, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
   return (
     <div className="p-6 space-y-6 max-w-5xl mx-auto">

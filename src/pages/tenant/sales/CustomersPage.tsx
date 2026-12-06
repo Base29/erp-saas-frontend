@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuthStore } from '@/store/authStore'
 import { canWrite } from '@/utils/permissions'
+import { formatCurrency, getActiveCurrency } from '@/utils/format'
 import type { ColumnDef } from '@tanstack/react-table'
 
 const schema = z.object({
@@ -121,7 +122,7 @@ export default function CustomersPage() {
     { accessorKey: 'name', header: 'Name', enableSorting: true },
     { id: 'category', header: 'Category', cell: ({ row }) => row.original.customer_category?.name ?? '—' },
     { id: 'group', header: 'Group', cell: ({ row }) => row.original.customer_group?.name ?? '—' },
-    { accessorKey: 'credit_limit', header: 'Credit Limit', cell: ({ row }) => `PKR ${Number(row.original.credit_limit).toLocaleString()}` },
+    { accessorKey: 'credit_limit', header: 'Credit Limit', cell: ({ row }) => formatCurrency(row.original.credit_limit) },
     { accessorKey: 'payment_terms_days', header: 'Terms (days)' },
     { id: 'status', header: 'Status', cell: ({ row }) => <Badge variant={row.original.is_active ? 'success' : 'secondary'}>{row.original.is_active ? 'Active' : 'Inactive'}</Badge> },
     ...(canEdit ? [{ id: 'actions', header: '', cell: ({ row }: { row: { original: CustomerFull } }) => <Button size="sm" variant="ghost" onClick={() => openEdit(row.original)}><Pencil className="h-3.5 w-3.5" /></Button> } as ColumnDef<CustomerFull>] : []),
@@ -258,7 +259,7 @@ export default function CustomersPage() {
                 <Input {...register('tax_number')} placeholder="NTN / STRN" />
               </div>
               <div className="space-y-1">
-                <Label>Credit Limit (PKR)</Label>
+                <Label>Credit Limit ({getActiveCurrency()})</Label>
                 <Input type="number" step="0.01" {...register('credit_limit')} />
               </div>
             </div>

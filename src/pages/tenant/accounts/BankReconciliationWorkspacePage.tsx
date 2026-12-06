@@ -28,6 +28,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { ArrowLeft, CheckCircle2, AlertCircle, Search, Plus, ExternalLink, Loader2, ArrowUpDown } from 'lucide-react'
 import { format } from 'date-fns'
+import { formatCurrency } from '@/utils/format'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
@@ -181,7 +182,7 @@ export default function BankReconciliationWorkspacePage() {
           <div className="text-right">
             <p className="text-[10px] uppercase text-muted-foreground font-bold">Closing Balance</p>
             <p className="font-mono font-bold text-lg">
-              {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(statement.closing_balance)}
+              {formatCurrency(statement.closing_balance, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
           </div>
           <Badge variant={statement.status === 'reconciled' ? 'default' : 'secondary'} className="capitalize">
@@ -228,7 +229,7 @@ export default function BankReconciliationWorkspacePage() {
                         {line.amount >= 0 ? 'CR' : 'DR'}
                       </Badge>
                       <span className={cn("font-mono font-bold", line.amount < 0 ? "text-red-600" : "text-green-600")}>
-                        {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Math.abs(line.amount))}
+                        {formatCurrency(Math.abs(line.amount), undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                   </div>
@@ -265,7 +266,7 @@ export default function BankReconciliationWorkspacePage() {
                   <h2 className="font-semibold mb-1">Match Transaction</h2>
                   <p className="text-xs text-muted-foreground truncate">
                     Finding matches for: <span className="font-bold text-foreground">{selectedLine?.description}</span>
-                    {" "}({new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(selectedLine?.amount || 0)})
+                    {" "}({formatCurrency(selectedLine?.amount || 0, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                   </p>
                 </div>
                 <Button size="sm" onClick={() => setIsCreateModalOpen(true)} className="shrink-0 gap-1.5">
@@ -326,7 +327,7 @@ export default function BankReconciliationWorkspacePage() {
                                 {jlAmount >= 0 ? 'DR' : 'CR'}
                               </Badge>
                               <span className={cn("font-mono font-bold text-sm", jlAmount < 0 ? "text-red-600" : "text-green-600")}>
-                                 {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Math.abs(jlAmount))}
+                                 {formatCurrency(Math.abs(jlAmount), undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </span>
                             </div>
                           </div>
@@ -397,7 +398,7 @@ export default function BankReconciliationWorkspacePage() {
                       {selectedLine.amount >= 0 ? 'CR' : 'DR'}
                     </Badge>
                     <span className={cn('font-mono font-bold', selectedLine.amount < 0 ? 'text-red-600' : 'text-green-600')}>
-                      {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Math.abs(selectedLine.amount))}
+                      {formatCurrency(Math.abs(selectedLine.amount), undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     <span className="text-[10px] font-normal ml-1 text-muted-foreground">
                       ({selectedLine.amount >= 0 ? 'Credit / Deposit — Asset Inflow' : 'Debit / Disbursement — Asset Outflow'})
@@ -486,12 +487,12 @@ export default function BankReconciliationWorkspacePage() {
                       </td>
                       <td className="px-3 py-1.5 text-right text-green-600">
                         {selectedLine.amount > 0
-                          ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(selectedLine.amount)
+                          ? formatCurrency(selectedLine.amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                           : '—'}
                       </td>
                       <td className="px-3 py-1.5 text-right text-red-600">
                         {selectedLine.amount < 0
-                          ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Math.abs(selectedLine.amount))
+                          ? formatCurrency(Math.abs(selectedLine.amount), undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                           : '—'}
                       </td>
                     </tr>
@@ -503,12 +504,12 @@ export default function BankReconciliationWorkspacePage() {
                       </td>
                       <td className="px-3 py-1.5 text-right text-green-600">
                         {selectedLine.amount < 0
-                          ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Math.abs(selectedLine.amount))
+                          ? formatCurrency(Math.abs(selectedLine.amount), undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                           : '—'}
                       </td>
                       <td className="px-3 py-1.5 text-right text-red-600">
                         {selectedLine.amount > 0
-                          ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(selectedLine.amount)
+                          ? formatCurrency(selectedLine.amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                           : '—'}
                       </td>
                     </tr>

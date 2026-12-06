@@ -39,18 +39,51 @@ export function formatDateTime(timestamp: string | null | undefined): string {
   }
 }
 
+import { useAuthStore } from '@/store/authStore'
+import { DEFAULT_CURRENCY } from './currencies'
+
 /**
- * Formats a number as currency (PKR).
+ * Returns the active company's base currency code.
  */
-export function formatCurrency(amount: number | string | null | undefined): string {
+export function getActiveCurrency(): string {
+  return useAuthStore.getState().activeCompanyCurrency || DEFAULT_CURRENCY
+}
+
+/**
+ * Formats a number as currency using the specified currency or active company's base currency.
+ */
+export function formatCurrency(
+  amount: number | string | null | undefined,
+  currencyCode?: string | null,
+  options?: { minimumFractionDigits?: number; maximumFractionDigits?: number }
+): string {
   const val = typeof amount === 'string' ? parseFloat(amount) : amount
   if (val === null || val === undefined || isNaN(val)) return '—'
-  return new Intl.NumberFormat('en-PK', {
-    style: 'currency',
-    currency: 'PKR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(val).replace('PKR', 'PKR ')
+  const currency = (currencyCode || getActiveCurrency()).toUpperCase()
+  const minDigits = options?.minimumFractionDigits ?? 0
+  const maxDigits = options?.maximumFractionDigits ?? 2
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: minDigits,
+      maximumFractionDigits: maxDigits,
+    }).format(val)
+  } catch {
+    return `${currency} ${val.toLocaleString('en-US', { minimumFractionDigits: minDigits, maximumFractionDigits: maxDigits })}`
+  }
+}
+
+/**
+ * Formats a numeric value with fixed decimal places (for reports & ledgers).
+ */
+export function formatNumber(amount: number | string | null | undefined, decimals = 2): string {
+  const val = typeof amount === 'string' ? parseFloat(amount) : amount
+  if (val === null || val === undefined || isNaN(val)) return '0.00'
+  return val.toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })
 }
 
 /**

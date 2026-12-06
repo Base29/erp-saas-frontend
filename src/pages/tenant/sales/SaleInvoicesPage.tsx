@@ -39,7 +39,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuthStore } from '@/store/authStore'
 import { canWrite } from '@/utils/permissions'
-import { formatDate } from '@/utils/format'
+import { formatCurrency, formatDate, getActiveCurrency } from '@/utils/format'
 import type { ColumnDef } from '@tanstack/react-table'
 
 const lineSchema = z.object({
@@ -400,7 +400,7 @@ export default function SaleInvoicesPage() {
     {
       accessorKey: 'total_amount',
       header: 'Total',
-      cell: ({ row }) => `PKR ${Number(row.original.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
+      cell: ({ row }) => formatCurrency(row.original.total_amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     },
     { id: 'approval', header: 'Approval', cell: ({ row }) => statusBadge(row.original.approval_status) },
     {
@@ -663,7 +663,7 @@ export default function SaleInvoicesPage() {
                 <Input type="number" step="0.01" min="0" max="100" {...register('tax_rate')} />
               </div>
               <div className="space-y-1">
-                <Label>Discount Amount (PKR)</Label>
+                <Label>Discount Amount ({getActiveCurrency()})</Label>
                 <Input type="number" step="0.01" min="0" {...register('discount_amount')} />
               </div>
             </div>
@@ -700,7 +700,7 @@ export default function SaleInvoicesPage() {
                 <div className="text-right">Qty</div>
                 <div className="text-right">Unit Price</div>
                 <div className="text-right">Disc %</div>
-                <div className="text-right">Tax (PKR)</div>
+                <div className="text-right">Tax ({getActiveCurrency()})</div>
                 <div className="text-right">Line Total</div>
                 <div></div>
               </div>
@@ -809,31 +809,27 @@ export default function SaleInvoicesPage() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal:</span>
                     <span className="font-medium">
-                      PKR {subtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatCurrency(subtotal, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Tax Amount:</span>
                     <span className="font-medium">
-                      PKR {totalTax.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatCurrency(totalTax, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                   {watchedDiscount > 0 && (
                     <div className="flex justify-between text-amber-600 dark:text-amber-400">
                       <span>Discount:</span>
                       <span>
-                        - PKR{' '}
-                        {watchedDiscount.toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        - {formatCurrency(watchedDiscount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm font-bold border-t pt-1 text-foreground">
                     <span>Total Amount:</span>
                     <span className="text-primary">
-                      PKR {grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatCurrency(grandTotal, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 </div>
@@ -924,16 +920,16 @@ export default function SaleInvoicesPage() {
                 </div>
                 <div>
                   <span className="text-muted-foreground block text-xs">Subtotal</span>
-                  <span className="font-mono">PKR {Number(detail.subtotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  <span className="font-mono">{formatCurrency(detail.subtotal, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground block text-xs">Tax Amount</span>
-                  <span className="font-mono">PKR {Number(detail.tax_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  <span className="font-mono">{formatCurrency(detail.tax_amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground block text-xs">Total Amount</span>
                   <span className="font-mono font-bold text-base text-primary">
-                    PKR {Number(detail.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    {formatCurrency(detail.total_amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>

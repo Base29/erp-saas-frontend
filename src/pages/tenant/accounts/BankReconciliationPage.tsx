@@ -8,6 +8,7 @@ import { format } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
 import BulkImportModal from '@/components/import/BulkImportModal'
 import { Label } from '@/components/ui/label'
+import { formatCurrency } from '@/utils/format'
 
 export default function BankReconciliationPage() {
   const navigate = useNavigate()
@@ -79,7 +80,7 @@ export default function BankReconciliationPage() {
               <div className="flex justify-between text-sm pt-4 border-t">
                 <span className="text-muted-foreground">Closing Balance</span>
                 <span className="font-mono font-bold">
-                  {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(stmt.closing_balance)}
+                  {formatCurrency(stmt.closing_balance, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>

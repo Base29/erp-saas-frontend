@@ -8,6 +8,7 @@ import BudgetModal from './BudgetModal'
 import DataTable from '@/components/DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
 import SearchableSelect from '@/components/ui/SearchableSelect'
+import { formatCurrency } from '@/utils/format'
 
 export default function BudgetsPage() {
   const navigate = useNavigate()
@@ -83,7 +84,7 @@ export default function BudgetsPage() {
       header: () => <div className="text-right">Budgeted Amount</div>,
       cell: ({ row }) => (
         <div className="text-right font-mono font-bold text-foreground">
-          {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(row.original.amount)}
+          {formatCurrency(row.original.amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
       ),
     },

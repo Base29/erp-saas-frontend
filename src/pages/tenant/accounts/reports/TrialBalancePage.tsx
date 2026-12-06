@@ -17,9 +17,7 @@ type TBRow = {
   total_credit: number
 }
 
-function fmt(n: number) {
-  return n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatNumber as fmt } from '@/utils/format'
 
 export default function TrialBalancePage() {
   const navigate = useNavigate()

@@ -13,9 +13,7 @@ type BSRow = {
   balance: number
 }
 
-function fmt(n: number) {
-  return n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatNumber as fmt } from '@/utils/format'
 
 function BSSection({
   label,

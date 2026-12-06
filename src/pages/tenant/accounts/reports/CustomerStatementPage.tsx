@@ -22,9 +22,7 @@ type CSRow = {
   customer_name?: string
 }
 
-function fmt(n: number) {
-  return n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatNumber as fmt } from '@/utils/format'
 
 const TYPE_LABELS: Record<string, string> = {
   invoice: 'Invoice',

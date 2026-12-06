@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuthStore } from '@/store/authStore'
 import { canWrite } from '@/utils/permissions'
+import { formatCurrency, getActiveCurrency } from '@/utils/format'
 import type { ColumnDef } from '@tanstack/react-table'
 
 const itemLineSchema = z.object({
@@ -28,7 +29,7 @@ const itemLineSchema = z.object({
 
 const schema = z.object({
   name: z.string().min(1, 'Required'),
-  currency: z.string().default('PKR'),
+  currency: z.string().default(''),
   valid_from: z.string().nullable().default(null),
   valid_to: z.string().nullable().default(null),
   is_active: z.boolean().default(true),
@@ -88,7 +89,7 @@ export default function PriceListsPage() {
 
   const openCreate = () => {
     setEditing(null)
-    reset({ name: '', currency: 'PKR', valid_from: null, valid_to: null, is_active: true, items: [] })
+    reset({ name: '', currency: getActiveCurrency(), valid_from: null, valid_to: null, is_active: true, items: [] })
     setOpen(true)
   }
 
@@ -181,7 +182,7 @@ export default function PriceListsPage() {
               </div>
               <div className="space-y-1">
                 <Label>Currency</Label>
-                <Input {...register('currency')} defaultValue="PKR" />
+                <Input {...register('currency')} placeholder={getActiveCurrency()} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -255,7 +256,7 @@ export default function PriceListsPage() {
                   {detail.items?.map((li, i) => (
                     <tr key={i} className="border-t">
                       <td className="px-3 py-2">{li.item?.item_name ?? `Item #${li.item_id}`}</td>
-                      <td className="px-3 py-2 text-right">PKR {Number(li.unit_price).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right">{formatCurrency(li.unit_price, detail.currency)}</td>
                       <td className="px-3 py-2 text-right">{li.discount_percentage}%</td>
                     </tr>
                   ))}

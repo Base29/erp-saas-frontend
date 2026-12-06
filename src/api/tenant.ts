@@ -187,6 +187,7 @@ export interface Company {
   address: string | null
   registration_number: string | null
   tax_number: string | null
+  base_currency: string
   phone: string | null
   email: string | null
   website: string | null
@@ -206,6 +207,7 @@ export const createCompany = (payload: CreateCompanyPayload) => {
     if (payload.address) form.append('address', payload.address)
     if (payload.registration_number) form.append('registration_number', payload.registration_number)
     if (payload.tax_number) form.append('tax_number', payload.tax_number)
+    if (payload.base_currency) form.append('base_currency', payload.base_currency)
     if (payload.phone) form.append('phone', payload.phone)
     if (payload.email) form.append('email', payload.email)
     if (payload.website) form.append('website', payload.website)
@@ -1331,6 +1333,8 @@ export interface PurchaseInvoice {
   invoice_number: string
   invoice_date: string
   due_date: string | null
+  currency_code?: string
+  exchange_rate?: number
   total_amount: number
   tax_amount: number
   status: string

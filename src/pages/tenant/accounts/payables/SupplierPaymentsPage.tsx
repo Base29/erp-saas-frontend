@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Plus, Send, Eye, CheckCircle2, ExternalLink, ArrowLeft } from 'lucide-react'
 import { format } from 'date-fns'
+import { formatCurrency } from '@/utils/format'
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import DataTable from '@/components/DataTable'
@@ -121,7 +122,7 @@ export default function SupplierPaymentsPage() {
       header: () => <div className="text-right">Amount</div>,
       cell: ({ row }) => (
         <div className="text-right font-mono font-semibold text-foreground">
-          {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(row.original.amount)}
+          {formatCurrency(row.original.amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
       ),
     },
@@ -257,7 +258,7 @@ export default function SupplierPaymentsPage() {
                 <div>
                   <span className="text-xs text-muted-foreground block">Amount</span>
                   <span className="font-mono font-semibold text-base text-primary">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(detailPayment.amount)}
+                    {formatCurrency(detailPayment.amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
@@ -314,9 +315,7 @@ export default function SupplierPaymentsPage() {
                               )}
                             </td>
                             <td className="px-3 py-1.5 text-right font-mono font-medium">
-                              {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
-                                alloc.allocated_amount
-                              )}
+                              {formatCurrency(alloc.allocated_amount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                           </tr>
                         ))}

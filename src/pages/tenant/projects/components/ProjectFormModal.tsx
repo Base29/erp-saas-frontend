@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getActiveCurrency } from '@/utils/format'
 
 const schema = z.object({
   name: z.string().min(1, 'Project name is required'),
@@ -187,7 +188,7 @@ export default function ProjectFormModal({ project, open, onOpenChange }: Projec
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="budget_amount">Budget Target (PKR / Base Currency)</Label>
+              <Label htmlFor="budget_amount">Budget Target ({getActiveCurrency()} / Base Currency)</Label>
               <Input
                 id="budget_amount"
                 type="number"

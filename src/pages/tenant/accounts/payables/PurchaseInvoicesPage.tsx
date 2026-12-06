@@ -13,7 +13,7 @@ import { Eye, Plus, Send, CheckCircle2, Pencil, RotateCcw, ExternalLink, ArrowLe
 import { format } from 'date-fns'
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
-import { formatQuantity } from '@/utils/format'
+import { formatCurrency, formatQuantity } from '@/utils/format'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import AttachmentUpload from '@/components/AttachmentUpload'
 import DataTable from '@/components/DataTable'
@@ -165,7 +165,7 @@ export default function PurchaseInvoicesPage() {
       header: () => <div className="text-right">Total</div>,
       cell: ({ row }) => (
         <div className="text-right font-mono font-medium">
-          {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(row.original.total_amount)}
+          {formatCurrency(row.original.total_amount, row.original.currency_code, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
       ),
     },
@@ -358,7 +358,7 @@ export default function PurchaseInvoicesPage() {
                 <div>
                   <span className="text-xs text-muted-foreground block">Total Amount</span>
                   <span className="font-mono font-semibold text-base text-primary">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(selectedInvoice.total_amount)}
+                    {formatCurrency(selectedInvoice.total_amount, selectedInvoice.currency_code, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
@@ -368,7 +368,7 @@ export default function PurchaseInvoicesPage() {
                 <div>
                   <span className="text-xs text-muted-foreground block">Tax / VAT Amount</span>
                   <span className="font-mono">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(selectedInvoice.tax_amount || 0)}
+                    {formatCurrency(selectedInvoice.tax_amount || 0, selectedInvoice.currency_code, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
@@ -537,10 +537,10 @@ export default function PurchaseInvoicesPage() {
                               </td>
                               <td className="px-3 py-1.5 text-right font-mono">{formatQuantity(ln.quantity)}</td>
                               <td className="px-3 py-1.5 text-right font-mono">
-                                {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(ln.unit_price)}
+                                {formatCurrency(ln.unit_price, selectedInvoice.currency_code, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
                               <td className="px-3 py-1.5 text-right font-mono font-medium">
-                                {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(ln.quantity) * Number(ln.unit_price))}
+                                {formatCurrency(Number(ln.quantity) * Number(ln.unit_price), selectedInvoice.currency_code, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
                             </tr>
                           )

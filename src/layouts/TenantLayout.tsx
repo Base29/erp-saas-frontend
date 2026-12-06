@@ -376,7 +376,7 @@ function SidebarContent({
 }
 
 export default function TenantLayout() {
-  const { user, role, logout, setActiveModules, token, activeCompanyId, setActiveCompanyId } = useAuthStore()
+  const { user, role, logout, setActiveModules, token, activeCompanyId, setActiveCompanyId, setActiveCompanyCurrency } = useAuthStore()
   const { toggleOpen } = useGenieStore()
   const navigate = useNavigate()
   const location = useLocation()
@@ -513,6 +513,12 @@ export default function TenantLayout() {
   }, [toggleOpen, canAccessGenie])
 
   const activeCompany = companies.find((c) => c.id === activeCompanyId)
+
+  useEffect(() => {
+    if (activeCompany?.base_currency) {
+      setActiveCompanyCurrency(activeCompany.base_currency)
+    }
+  }, [activeCompany?.base_currency, setActiveCompanyCurrency])
 
   const handleLogout = async () => {
     try {

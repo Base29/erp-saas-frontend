@@ -17,7 +17,8 @@ import {
 import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect'
 import { fetchSuppliers, fetchItems } from '@/api/tenant'
 import { procurementApi, type PurchaseRequisition, type PurchaseRequisitionLine } from '@/api/procurement'
-import { formatCurrency } from '@/utils/format'
+import { formatCurrency, getActiveCurrency } from '@/utils/format'
+import { CURRENCIES } from '@/utils/currencies'
 
 interface DraftPOLine {
   purchase_requisition_line_id?: string | null
@@ -49,7 +50,7 @@ export default function PurchaseOrderFormPage() {
   const [supplierId, setSupplierId] = useState('')
   const [orderDate, setOrderDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('')
-  const [currencyCode, setCurrencyCode] = useState('USD')
+  const [currencyCode, setCurrencyCode] = useState(() => getActiveCurrency())
   const [exchangeRate, setExchangeRate] = useState(1.0)
   const [paymentTerms, setPaymentTerms] = useState('Net 30')
   const [deliveryAddress, setDeliveryAddress] = useState('')
@@ -94,7 +95,7 @@ export default function PurchaseOrderFormPage() {
     setSupplierId(existingOrder.supplier_id || '')
     setOrderDate(existingOrder.order_date ? String(existingOrder.order_date).slice(0, 10) : new Date().toISOString().slice(0, 10))
     setExpectedDeliveryDate(existingOrder.expected_delivery_date ? String(existingOrder.expected_delivery_date).slice(0, 10) : '')
-    setCurrencyCode(existingOrder.currency_code || 'USD')
+    setCurrencyCode(existingOrder.currency_code || getActiveCurrency())
     setExchangeRate(Number(existingOrder.exchange_rate) || 1.0)
     setPaymentTerms(existingOrder.payment_terms || 'Net 30')
     setDeliveryAddress(existingOrder.delivery_address || '')
@@ -573,12 +574,9 @@ export default function PurchaseOrderFormPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="PKR">PKR</SelectItem>
-                    <SelectItem value="EUR">EUR</SelectItem>
-                    <SelectItem value="GBP">GBP</SelectItem>
-                    <SelectItem value="AED">AED</SelectItem>
-                    <SelectItem value="SAR">SAR</SelectItem>
+                    {CURRENCIES.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <Input

@@ -40,7 +40,7 @@ const APPROVAL_VARIANTS: Record<string, 'default' | 'secondary' | 'success' | 'd
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export default function JournalVoucherDetailPage() {
@@ -447,7 +447,7 @@ export default function JournalVoucherDetailPage() {
 
           {/* Print-only footer */}
           <div className="hidden print:block mt-8 pt-4 border-t text-xs text-gray-500">
-            Printed on {new Date().toLocaleString('en-PK')}
+            Printed on {new Date().toLocaleString('en-US')}
           </div>
         </div>
       </div>

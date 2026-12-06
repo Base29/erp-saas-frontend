@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuthStore } from '@/store/authStore'
 import { canWrite } from '@/utils/permissions'
-import { formatDate } from '@/utils/format'
+import { formatCurrency, formatDate } from '@/utils/format'
 import type { ColumnDef } from '@tanstack/react-table'
 
 const allocationSchema = z.object({
@@ -147,7 +147,7 @@ export default function ReceiptsPage() {
     { accessorKey: 'receipt_number', header: 'Receipt #', enableSorting: true },
     { id: 'customer', header: 'Customer', cell: ({ row }) => row.original.customer?.name ?? '—' },
     { accessorKey: 'receipt_date', header: 'Date', cell: ({ row }) => formatDate(row.original.receipt_date) },
-    { accessorKey: 'amount_received', header: 'Amount', cell: ({ row }) => `PKR ${Number(row.original.amount_received).toLocaleString()}` },
+    { accessorKey: 'amount_received', header: 'Amount', cell: ({ row }) => formatCurrency(row.original.amount_received) },
     { accessorKey: 'payment_method', header: 'Method' },
     { id: 'posting', header: 'Posting', cell: ({ row }) => <Badge variant={row.original.posting_status === 'posted' ? 'success' : 'secondary'}>{row.original.posting_status}</Badge> },
     { id: 'actions', header: '', cell: ({ row }) => <Button size="sm" variant="ghost" onClick={() => setDetailId(row.original.id)}><Eye className="h-3.5 w-3.5" /></Button> },
@@ -283,7 +283,7 @@ export default function ReceiptsPage() {
                     <Select value={watch(`allocations.${i}.invoice_id`)} onValueChange={(v) => setValue(`allocations.${i}.invoice_id`, v, { shouldValidate: true })}>
                       <SelectTrigger><SelectValue placeholder="Invoice…" /></SelectTrigger>
                       <SelectContent>
-                        {outstandingInvoices.map((inv) => <SelectItem key={inv.id} value={String(inv.id)}>{inv.invoice_number} — PKR {Number(inv.total_amount).toLocaleString()}</SelectItem>)}
+                        {outstandingInvoices.map((inv) => <SelectItem key={inv.id} value={String(inv.id)}>{inv.invoice_number} — {formatCurrency(inv.total_amount)}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <Input type="number" step="0.01" placeholder="Amount" {...register(`allocations.${i}.allocated_amount`)} />
@@ -327,7 +327,7 @@ export default function ReceiptsPage() {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div><span className="text-muted-foreground">Customer:</span> {detail.customer?.name}</div>
                 <div><span className="text-muted-foreground">Date:</span> {formatDate(detail.receipt_date)}</div>
-                <div><span className="text-muted-foreground">Amount:</span> PKR {Number(detail.amount_received).toLocaleString()}</div>
+                <div><span className="text-muted-foreground">Amount:</span> {formatCurrency(detail.amount_received)}</div>
                 <div><span className="text-muted-foreground">Method:</span> {detail.payment_method}</div>
                 <div><span className="text-muted-foreground">Reference:</span> {detail.reference ?? '—'}</div>
                 <div><span className="text-muted-foreground">Posting:</span> <Badge variant={detail.posting_status === 'posted' ? 'success' : 'secondary'}>{detail.posting_status}</Badge></div>
@@ -345,7 +345,7 @@ export default function ReceiptsPage() {
                     {detail.allocations.map((a, i) => (
                       <tr key={i} className="border-t">
                         <td className="px-3 py-2">{a.invoice?.invoice_number ?? `Invoice #${a.invoice_id}`}</td>
-                        <td className="px-3 py-2 text-right">PKR {Number(a.allocated_amount).toLocaleString()}</td>
+                        <td className="px-3 py-2 text-right">{formatCurrency(a.allocated_amount)}</td>
                       </tr>
                     ))}
                   </tbody>

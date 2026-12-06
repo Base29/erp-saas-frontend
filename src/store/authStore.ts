@@ -28,12 +28,14 @@ interface AuthState {
   isPlatform: boolean
   activeModules: string[]
   activeCompanyId: string | null
+  activeCompanyCurrency: string
   login: (token: string, user: AuthUser, isPlatform?: boolean, initialModules?: string[], initialCompanyId?: string | null) => Promise<void>
   logout: () => void
   setUser: (user: AuthUser) => void
   setPermissions: (permissions: string[]) => void
   setActiveModules: (modules: string[]) => void
   setActiveCompanyId: (id: string | null) => void
+  setActiveCompanyCurrency: (currency: string) => void
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -46,6 +48,7 @@ export const useAuthStore = create<AuthState>()(
       isPlatform: false,
       activeModules: [],
       activeCompanyId: null,
+      activeCompanyCurrency: 'PKR',
 
       login: async (token, user, isPlatform = false, initialModules?: string[], initialCompanyId?: string | null) => {
         setToken(token)
@@ -73,7 +76,7 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         setToken(null)
-        set({ token: null, user: null, role: null, permissions: [], isPlatform: false, activeModules: [], activeCompanyId: null })
+        set({ token: null, user: null, role: null, permissions: [], isPlatform: false, activeModules: [], activeCompanyId: null, activeCompanyCurrency: 'PKR' })
       },
 
       setUser: (user) => {
@@ -90,6 +93,10 @@ export const useAuthStore = create<AuthState>()(
 
       setActiveCompanyId: (id) => {
         set({ activeCompanyId: id })
+      },
+
+      setActiveCompanyCurrency: (currency) => {
+        set({ activeCompanyCurrency: currency || 'PKR' })
       },
     }),
     {
