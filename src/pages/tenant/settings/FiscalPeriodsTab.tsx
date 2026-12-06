@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import axios from 'axios'
 import { Plus } from 'lucide-react'
 import SettingsHeaderActions from './SettingsHeaderActions'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -21,11 +22,25 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 
-const schema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  start_date: z.string().min(1, 'Start date is required'),
-  end_date: z.string().min(1, 'End date is required'),
-})
+const schema = z
+  .object({
+    name: z.string().min(1, 'Name is required'),
+    start_date: z.string().min(1, 'Start date is required'),
+    end_date: z.string().min(1, 'End date is required'),
+  })
+  .refine((data) => !data.start_date || !data.end_date || data.end_date > data.start_date, {
+    message: 'End date must be after start date',
+    path: ['end_date'],
+  })
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as { message?: string; errors?: Record<string, string[]> } | undefined
+    const firstFieldError = data?.errors ? Object.values(data.errors).flat()[0] : undefined
+    return firstFieldError || data?.message || fallback
+  }
+  return fallback
+}
 
 type FormValues = z.infer<typeof schema>
 
@@ -93,7 +108,7 @@ export default function FiscalPeriodsTab() {
   return (
     <div className="space-y-4">
       <SettingsHeaderActions>
-        <Button size="sm" onClick={() => { reset(); setOpen(true) }}>
+        <Button size="sm" onClick={() => { reset(); create.reset(); setOpen(true) }}>
           <Plus className="h-4 w-4 mr-2" /> Add Period
         </Button>
       </SettingsHeaderActions>
@@ -127,10 +142,14 @@ export default function FiscalPeriodsTab() {
               <Input id="fp-end" type="date" {...register('end_date')} />
               {errors.end_date && <p className="text-xs text-destructive">{errors.end_date.message}</p>}
             </div>
-            {create.isError && <p className="text-xs text-destructive">Failed to create period</p>}
+            {create.isError && (
+              <p className="text-xs text-destructive">
+                {getErrorMessage(create.error, 'Failed to create period')}
+              </p>
+            )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={isSubmitting}>Create</Button>
+              <Button type="submit" disabled={isSubmitting || create.isPending}>Create</Button>
             </DialogFooter>
           </form>
         </DialogContent>
