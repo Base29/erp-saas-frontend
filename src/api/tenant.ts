@@ -86,6 +86,7 @@ export interface FiscalPeriod {
   start_date: string
   end_date: string
   status: 'open' | 'closed'
+  has_related_data?: boolean
 }
 
 export const fetchFiscalPeriods = (params?: Record<string, string | number | boolean>) => {
@@ -96,11 +97,19 @@ export const fetchFiscalPeriods = (params?: Record<string, string | number | boo
   return apiClient.get<PaginatedResponse<FiscalPeriod>>('/v1/settings/fiscal-periods', { params: queryParams })
 }
 
-export const createFiscalPeriod = (payload: Omit<FiscalPeriod, 'id' | 'status'>) =>
+export const createFiscalPeriod = (payload: Omit<FiscalPeriod, 'id' | 'status' | 'has_related_data'>) =>
   apiClient.post<{ data: FiscalPeriod }>('/v1/settings/fiscal-periods', payload)
+
+export const updateFiscalPeriod = (
+  id: string,
+  payload: Partial<Omit<FiscalPeriod, 'id' | 'status' | 'has_related_data'>>
+) => apiClient.patch<{ data: FiscalPeriod }>(`/v1/settings/fiscal-periods/${id}`, payload)
 
 export const closeFiscalPeriod = (id: string) =>
   apiClient.post<{ data: FiscalPeriod }>(`/v1/settings/fiscal-periods/${id}/close`)
+
+export const deleteFiscalPeriod = (id: string) =>
+  apiClient.delete(`/v1/settings/fiscal-periods/${id}`)
 
 // ── Tax Settings ──────────────────────────────────────────────────────────────
 export interface TaxSetting {
