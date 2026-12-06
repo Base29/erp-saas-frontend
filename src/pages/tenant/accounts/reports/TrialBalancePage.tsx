@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PrintCompanyHeader from '@/components/PrintCompanyHeader'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Printer, ArrowRight, X } from 'lucide-react'
@@ -144,10 +145,10 @@ export default function TrialBalancePage() {
       {rows.length > 0 && (
         <div id="tb-print-area" className="space-y-3">
           {/* Print header */}
-          <div className="hidden print:block mb-4">
-            <h2 className="text-lg font-bold">Trial Balance</h2>
-            <p className="text-sm">Period: {selectedPeriod ? selectedPeriod.name : 'All Periods (Cumulative)'}</p>
-          </div>
+          <PrintCompanyHeader
+            title="Trial Balance"
+            subtitle={selectedPeriod ? selectedPeriod.name : 'All Periods (Cumulative)'}
+          />
 
           {/* Balance indicator */}
           <div className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium ${balanced ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>

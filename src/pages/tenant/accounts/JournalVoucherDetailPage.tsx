@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import SearchableSelect from '@/components/ui/SearchableSelect'
 import { useAuthStore } from '@/store/authStore'
+import PrintCompanyHeader from '@/components/PrintCompanyHeader'
 import { canWrite } from '@/utils/permissions'
 import { formatDate, formatDateTime } from '@/utils/format'
 
@@ -335,14 +336,17 @@ export default function JournalVoucherDetailPage() {
         {/* ── Printable area ── */}
         <div id="jv-print-area">
           {/* Print-only title */}
-          <div className="hidden print:block mb-6 border-b pb-4">
-            <h2 className="text-xl font-bold">Journal Voucher — {jv.voucher_number}</h2>
-            <div className="flex gap-8 mt-2 text-sm text-gray-600">
-              <span>Type: <strong className="text-black">{VOUCHER_TYPE_LABELS[jv.voucher_type] ?? jv.voucher_type.replace(/_/g, ' ')}</strong></span>
-              <span>Date: <strong className="text-black">{formatDate(jv.voucher_date)}</strong></span>
-              <span>Status: <strong className="text-black capitalize">{jv.approval_status.replace(/_/g, ' ')} / {jv.posting_status}</strong></span>
-            </div>
-          </div>
+          <PrintCompanyHeader
+            title="Journal Voucher"
+            subtitle={jv.voucher_number}
+            meta={
+              <>
+                <div>Type: {VOUCHER_TYPE_LABELS[jv.voucher_type] ?? jv.voucher_type.replace(/_/g, ' ')}</div>
+                <div>Date: {formatDate(jv.voucher_date)}</div>
+                <div className="capitalize">Status: {jv.approval_status.replace(/_/g, ' ')} / {jv.posting_status}</div>
+              </>
+            }
+          />
 
           {/* Info grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">

@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { fetchCompanies, createCompany, updateCompany, deleteCompany, type Company } from '@/api/tenant'
+import { fetchCompanies, createCompany, updateCompany, uploadCompanyLogo, deleteCompanyLogo, deleteCompany, type Company } from '@/api/tenant'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,7 +18,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { MoreHorizontal, Building2, Check, Globe, Mail, Phone, MapPin, Plus } from 'lucide-react'
+import { MoreHorizontal, Building2, Check, Globe, Mail, Phone, MapPin, Plus, Upload, X } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,8 +43,68 @@ export default function CompaniesTab() {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [editingCompany, setEditingCompany] = useState<Company | null>(null)
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null)
+  const [removeExistingLogo, setRemoveExistingLogo] = useState(false)
+  const [logoError, setLogoError] = useState<string | null>(null)
+  const logoInputRef = useRef<HTMLInputElement | null>(null)
   const [page, setPage] = useState(1)
   const { activeCompanyId, setActiveCompanyId } = useAuthStore()
+
+  useEffect(() => {
+    return () => {
+      if (logoPreviewUrl && logoPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(logoPreviewUrl)
+      }
+    }
+  }, [logoPreviewUrl])
+
+  const resetLogoState = (existingUrl: string | null = null) => {
+    if (logoPreviewUrl && logoPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(logoPreviewUrl)
+    }
+    setLogoFile(null)
+    setLogoPreviewUrl(existingUrl)
+    setRemoveExistingLogo(false)
+    setLogoError(null)
+    if (logoInputRef.current) {
+      logoInputRef.current.value = ''
+    }
+  }
+
+  const handleLogoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const allowed = ['image/png', 'image/jpeg', 'image/webp']
+    if (!allowed.includes(file.type)) {
+      setLogoError('Please select a PNG, JPG, or WEBP image.')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setLogoError('Logo must be 2 MB or smaller.')
+      return
+    }
+    if (logoPreviewUrl && logoPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(logoPreviewUrl)
+    }
+    setLogoError(null)
+    setLogoFile(file)
+    setLogoPreviewUrl(URL.createObjectURL(file))
+    setRemoveExistingLogo(false)
+  }
+
+  const handleRemoveLogo = () => {
+    if (logoPreviewUrl && logoPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(logoPreviewUrl)
+    }
+    setLogoFile(null)
+    setLogoPreviewUrl(null)
+    setRemoveExistingLogo(Boolean(editingCompany?.logo_url))
+    setLogoError(null)
+    if (logoInputRef.current) {
+      logoInputRef.current.value = ''
+    }
+  }
 
   const { data, isLoading } = useQuery({
     queryKey: ['companies', page],
@@ -63,27 +123,40 @@ export default function CompaniesTab() {
       registration_number: v.registration_number || null,
       tax_number: v.tax_number || null,
       is_active: true,
+      logo: logoFile,
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['companies'] })
       setOpen(false)
+      resetLogoState(null)
     },
   })
 
   const update = useMutation({
-    mutationFn: (v: FormValues) => updateCompany(editingCompany!.id, {
-      name: v.name,
-      email: v.email || null,
-      phone: v.phone || null,
-      website: v.website || null,
-      address: v.address || null,
-      registration_number: v.registration_number || null,
-      tax_number: v.tax_number || null,
-      is_active: true,
-    }),
+    mutationFn: async (v: FormValues) => {
+      const companyId = editingCompany!.id
+      const res = await updateCompany(companyId, {
+        name: v.name,
+        email: v.email || null,
+        phone: v.phone || null,
+        website: v.website || null,
+        address: v.address || null,
+        registration_number: v.registration_number || null,
+        tax_number: v.tax_number || null,
+        is_active: true,
+      })
+      if (logoFile) {
+        return uploadCompanyLogo(companyId, logoFile)
+      }
+      if (removeExistingLogo) {
+        return deleteCompanyLogo(companyId)
+      }
+      return res
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['companies'] })
       setOpen(false)
+      resetLogoState(null)
     },
   })
 
@@ -106,6 +179,7 @@ export default function CompaniesTab() {
 
   const handleEdit = (company: Company) => {
     setEditingCompany(company)
+    resetLogoState(company.logo_url ?? null)
     reset({
       name: company.name,
       email: company.email ?? '',
@@ -124,9 +198,17 @@ export default function CompaniesTab() {
       header: 'Company Name',
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary">
-            <Building2 size={16} />
-          </div>
+          {row.original.logo_url ? (
+            <img
+              src={row.original.logo_url}
+              alt={row.original.name}
+              className="w-8 h-8 rounded object-contain p-0.5 border border-border/60 bg-background shrink-0"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <Building2 size={16} />
+            </div>
+          )}
           <div>
             <div className="font-medium flex items-center gap-2">
               {row.original.name}
@@ -189,7 +271,7 @@ export default function CompaniesTab() {
   return (
     <div className="space-y-4">
       <SettingsHeaderActions>
-        <Button size="sm" onClick={() => { setEditingCompany(null); reset({ name: '', email: '', phone: '', website: '', address: '', registration_number: '', tax_number: '' }); setOpen(true) }}>
+        <Button size="sm" onClick={() => { setEditingCompany(null); resetLogoState(null); reset({ name: '', email: '', phone: '', website: '', address: '', registration_number: '', tax_number: '' }); setOpen(true) }}>
           <Plus className="h-4 w-4 mr-2" /> Add Company
         </Button>
       </SettingsHeaderActions>
@@ -210,6 +292,58 @@ export default function CompaniesTab() {
             <DialogTitle>{editingCompany ? 'Edit Company' : 'Add New Company'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
+            {/* Company Logo Upload */}
+            <div className="flex items-center gap-4 p-3 rounded-lg border border-border/60 bg-muted/20">
+              {logoPreviewUrl ? (
+                <img
+                  src={logoPreviewUrl}
+                  alt="Company logo preview"
+                  className="h-14 w-14 rounded-lg object-contain p-1 border border-border/60 bg-background shrink-0"
+                />
+              ) : (
+                <div className="h-14 w-14 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <Building2 size={24} />
+                </div>
+              )}
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <Label className="text-xs font-medium">Company Logo</Label>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleLogoSelect}
+                    className="hidden"
+                    id="c-logo-input"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs gap-1.5"
+                    onClick={() => logoInputRef.current?.click()}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {logoPreviewUrl ? 'Change Logo' : 'Upload Logo'}
+                  </Button>
+                  {logoPreviewUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-muted-foreground hover:text-destructive gap-1"
+                      onClick={handleRemoveLogo}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted-foreground">PNG, JPG or WEBP (32×32 to 2000×2000 px, max 2 MB).</p>
+                {logoError && <p className="text-xs text-destructive">{logoError}</p>}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 space-y-1">
                 <Label htmlFor="c-name">Company Name</Label>

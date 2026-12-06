@@ -24,6 +24,7 @@ import { canApprove } from '@/utils/permissions'
 import ApprovalActionModal from './components/ApprovalActionModal'
 import ReceiveGoodsModal from './components/ReceiveGoodsModal'
 import GenerateBillModal from './components/GenerateBillModal'
+import PrintCompanyHeader from '@/components/PrintCompanyHeader'
 
 export default function PurchaseOrderDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -329,6 +330,17 @@ export default function PurchaseOrderDetailPage() {
             )}
         </div>
       </div>
+
+      <PrintCompanyHeader
+        title="Purchase Order"
+        subtitle={po.po_number}
+        meta={
+          <>
+            <div>Date: {formatDate(po.order_date)}</div>
+            <div>Status: {(po.status || 'draft').replace(/_/g, ' ')}</div>
+          </>
+        }
+      />
 
       {/* Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

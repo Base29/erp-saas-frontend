@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import PrintCompanyHeader from '@/components/PrintCompanyHeader'
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Printer, Info, X, ChevronRight, ChevronDown, ExternalLink, FileText } from 'lucide-react'
@@ -250,17 +251,11 @@ export default function GeneralLedgerPage() {
       {rows.length > 0 && (
         <div id="gl-print-area" className="space-y-3">
           {/* Print header (hidden on screen) */}
-          <div className="hidden print:block mb-4">
-            <h2 className="text-lg font-bold">General Ledger</h2>
-            <p className="text-sm">
-              Account: {selectedAccount ? `${selectedAccount.account_code} — ${selectedAccount.account_name}` : 'All Accounts'}
-            </p>
-            {params.date_from && params.date_to && (
-              <p className="text-sm">
-                Period: {params.date_from} to {params.date_to}
-              </p>
-            )}
-          </div>
+          <PrintCompanyHeader
+            title="General Ledger"
+            subtitle={selectedAccount ? `${selectedAccount.account_code} — ${selectedAccount.account_name}` : 'All Accounts'}
+            meta={params.date_from && params.date_to ? <div>Period: {params.date_from} to {params.date_to}</div> : undefined}
+          />
 
           <div className="rounded-lg border overflow-hidden">
             <div className="overflow-x-auto">

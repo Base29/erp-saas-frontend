@@ -52,7 +52,8 @@ import { Button } from '@/components/ui/button'
 import NotificationBell from '@/components/NotificationBell'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
 import apiClient from '@/api/client'
-import { fetchCompanies, fetchSubscription, type Company } from '@/api/tenant'
+import { fetchSubscription } from '@/api/tenant'
+import { useCompaniesList } from '@/hooks/useActiveCompany'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -380,7 +381,7 @@ export default function TenantLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const [companies, setCompanies] = useState<Company[]>([])
+  const { data: companies = [] } = useCompaniesList()
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
 
   // Live subscription status & remaining days countdown for tenant admin
@@ -478,17 +479,15 @@ export default function TenantLayout() {
       .then((res) => setActiveModules(res.data.data ?? []))
       .catch(() => {})
 
-    fetchCompanies({ per_page: 100 })
-      .then((res) => {
-        const list = res.data.data ?? []
-        setCompanies(list)
-        const isValid = list.some((c) => c.id === activeCompanyId)
-        if ((!activeCompanyId || !isValid) && list.length > 0) {
-          setActiveCompanyId(list[0].id)
-        }
-      })
-      .catch(() => {})
-  }, [token, activeCompanyId])
+  }, [token])
+
+  useEffect(() => {
+    if (companies.length === 0) return
+    const isValid = companies.some((c) => c.id === activeCompanyId)
+    if (!activeCompanyId || !isValid) {
+      setActiveCompanyId(companies[0].id)
+    }
+  }, [companies, activeCompanyId, setActiveCompanyId])
 
   useEffect(() => {
     if (activeCompanyId) {
@@ -610,9 +609,17 @@ export default function TenantLayout() {
                   type="button"
                   className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border/70 bg-background/60 hover:bg-accent/60 transition-all text-xs font-medium max-w-[210px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                 >
-                  <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                    <Building2 size={12} />
-                  </div>
+                  {activeCompany?.logo_url ? (
+                    <img
+                      src={activeCompany.logo_url}
+                      alt={activeCompany.name}
+                      className="h-5 w-5 rounded-md object-contain p-0.5 border border-border/50 bg-background shrink-0"
+                    />
+                  ) : (
+                    <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                      <Building2 size={12} />
+                    </div>
+                  )}
                   <span className="truncate text-foreground font-semibold">
                     {activeCompany ? activeCompany.name : 'Select Company'}
                   </span>
@@ -626,9 +633,22 @@ export default function TenantLayout() {
                   <DropdownMenuItem
                     key={company.id}
                     onClick={() => setActiveCompanyId(company.id)}
-                    className="justify-between text-xs py-2 cursor-pointer"
+                    className="justify-between gap-2 text-xs py-2 cursor-pointer"
                   >
-                    <span className="truncate font-medium">{company.name}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      {company.logo_url ? (
+                        <img
+                          src={company.logo_url}
+                          alt={company.name}
+                          className="h-5 w-5 rounded-md object-contain p-0.5 border border-border/50 bg-background shrink-0"
+                        />
+                      ) : (
+                        <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                          <Building2 size={12} />
+                        </div>
+                      )}
+                      <span className="truncate font-medium">{company.name}</span>
+                    </div>
                     {activeCompanyId === company.id && <Check size={14} className="text-primary shrink-0" />}
                   </DropdownMenuItem>
                 ))}

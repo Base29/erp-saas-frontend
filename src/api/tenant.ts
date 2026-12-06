@@ -184,11 +184,41 @@ export interface Company {
 export const fetchCompanies = (params?: Record<string, string | number | boolean>) =>
   apiClient.get<PaginatedResponse<Company>>('/v1/settings/companies', { params })
 
-export const createCompany = (payload: Omit<Company, 'id' | 'logo_url'>) =>
-  apiClient.post<{ data: Company }>('/v1/settings/companies', payload)
+export type CreateCompanyPayload = Omit<Company, 'id' | 'logo_url'> & { logo?: File | null }
+
+export const createCompany = (payload: CreateCompanyPayload) => {
+  if (payload.logo) {
+    const form = new FormData()
+    form.append('name', payload.name)
+    if (payload.address) form.append('address', payload.address)
+    if (payload.registration_number) form.append('registration_number', payload.registration_number)
+    if (payload.tax_number) form.append('tax_number', payload.tax_number)
+    if (payload.phone) form.append('phone', payload.phone)
+    if (payload.email) form.append('email', payload.email)
+    if (payload.website) form.append('website', payload.website)
+    form.append('is_active', payload.is_active ? '1' : '0')
+    form.append('logo', payload.logo)
+    return apiClient.post<{ data: Company }>('/v1/settings/companies', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  }
+  const { logo: _logo, ...jsonPayload } = payload
+  return apiClient.post<{ data: Company }>('/v1/settings/companies', jsonPayload)
+}
 
 export const updateCompany = (id: string, payload: Partial<Company>) =>
   apiClient.patch<{ data: Company }>(`/v1/settings/companies/${id}`, payload)
+
+export const uploadCompanyLogo = (id: string, file: File) => {
+  const form = new FormData()
+  form.append('logo', file)
+  return apiClient.post<{ data: Company }>(`/v1/settings/companies/${id}/logo`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+export const deleteCompanyLogo = (id: string) =>
+  apiClient.delete<{ data: Company }>(`/v1/settings/companies/${id}/logo`)
 
 export const deleteCompany = (id: string) =>
   apiClient.delete(`/v1/settings/companies/${id}`)

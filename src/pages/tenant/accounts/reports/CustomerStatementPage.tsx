@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PrintCompanyHeader from '@/components/PrintCompanyHeader'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Printer, X, ExternalLink } from 'lucide-react'
@@ -177,13 +178,11 @@ export default function CustomerStatementPage() {
       {rows.length > 0 && (
         <div id="cs-print-area" className="space-y-3">
           {/* Print header */}
-          <div className="hidden print:block mb-4">
-            <h2 className="text-lg font-bold">Customer Statement</h2>
-            <p className="text-sm">Customer: {selectedCustomer ? selectedCustomer.name : 'All Customers'}</p>
-            {params.date_from && params.date_to && (
-              <p className="text-sm">Period: {params.date_from} to {params.date_to}</p>
-            )}
-          </div>
+          <PrintCompanyHeader
+            title="Customer Statement"
+            subtitle={selectedCustomer ? selectedCustomer.name : 'All Customers'}
+            meta={params.date_from && params.date_to ? <div>Period: {params.date_from} to {params.date_to}</div> : undefined}
+          />
 
           {/* Summary strip */}
           <div className="flex gap-4 print:hidden mb-2">
