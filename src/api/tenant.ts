@@ -183,6 +183,7 @@ export const deactivateUser = (id: string) =>
 // ── Companies ────────────────────────────────────────────────────────────────
 export interface Company {
   id: string
+  code?: string | null
   name: string
   address: string | null
   registration_number: string | null
@@ -616,19 +617,38 @@ export interface ItemType {
   updated_at?: string
 }
 
+export interface ItemUom {
+  id?: string
+  uom_tier: 'second' | 'third' | 'fourth'
+  unit_of_measure_id: string
+  conversion_ratio: number
+  unit_of_measure?: UnitOfMeasure
+}
+
 export interface Item {
   id: string
   item_code: string
   item_name: string
+  image_path?: string | null
+  image_url?: string | null
   item_type: 'stock' | 'non_stock' | 'service' | 'bundle' | string
   is_stock_tracked?: boolean
   category_id: string | null
   base_unit_of_measure_id: string
   reorder_level: number
+  max_purchase_price?: number | null
+  min_sales_price?: number | null
+  costing_method?: 'weighted_average' | 'fifo' | 'lifo' | string
   inventory_account_id?: string | null
   expense_account_id?: string | null
+  sales_account_id?: string | null
+  sales_return_account_id?: string | null
+  cogs_account_id?: string | null
   inventory_account?: { id: string; account_code: string; account_name: string } | null
   expense_account?: { id: string; account_code: string; account_name: string } | null
+  sales_account?: { id: string; account_code: string; account_name: string } | null
+  sales_return_account?: { id: string; account_code: string; account_name: string } | null
+  cogs_account?: { id: string; account_code: string; account_name: string } | null
   stock_quantity?: number | null
   warehouse_stock?: Array<{
     warehouse_id: string
@@ -640,8 +660,12 @@ export interface Item {
   is_serial_tracked: boolean
   is_expiry_tracked: boolean
   is_active: boolean
+  is_blocked?: boolean
+  hs_code?: string | null
+  registration_number?: string | null
   category?: ItemCategory
   base_uom?: UnitOfMeasure
+  uoms?: ItemUom[]
   variants?: ItemVariant[]
   bundle_components?: ItemBundleComponent[]
 }
@@ -651,6 +675,11 @@ export interface Warehouse {
   warehouse_code: string
   warehouse_name: string
   location_description: string | null
+  manager_id?: string | null
+  manager_name?: string | null
+  contact_number?: string | null
+  contact_email?: string | null
+  manager?: TenantUser | null
   is_active: boolean
 }
 
@@ -718,24 +747,28 @@ export const fetchNextItemCode = (itemType: string = 'stock') =>
 export const fetchItem = (id: string) =>
   apiClient.get<{ data: Item }>(`/v1/inventory/items/${id}`)
 
-export const createItem = (payload: {
-  item_code?: string
-  item_name: string
-  item_type: 'stock' | 'service' | 'bundle' | string
-  base_unit_of_measure_id: string
-  category_id?: string | null
-  reorder_level?: number
-  is_batch_tracked?: boolean
-  is_serial_tracked?: boolean
-  is_expiry_tracked?: boolean
-  is_active?: boolean
-  variants?: ItemVariant[]
-  bundle_components?: ItemBundleComponent[]
-}) =>
+export const createItem = (payload: Record<string, unknown>) =>
   apiClient.post<{ data: Item }>('/v1/inventory/items', payload)
 
-export const updateItem = (id: string, payload: Partial<Parameters<typeof createItem>[0]>) =>
+export const updateItem = (id: string, payload: Record<string, unknown>) =>
   apiClient.patch<{ data: Item }>(`/v1/inventory/items/${id}`, payload)
+
+export const deleteItem = (id: string) =>
+  apiClient.delete(`/v1/inventory/items/${id}`)
+
+export const bulkItemAction = (action: 'deactivate' | 'activate' | 'block' | 'unblock' | 'delete', ids: string[]) =>
+  apiClient.post<{ processed: number; skipped: number }>('/v1/inventory/items/bulk-action', { action, ids })
+
+export const uploadItemImage = (id: string, file: File) => {
+  const form = new FormData()
+  form.append('image', file)
+  return apiClient.post<{ data: Item }>(`/v1/inventory/items/${id}/image`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+export const deleteItemImage = (id: string) =>
+  apiClient.delete<{ data: Item }>(`/v1/inventory/items/${id}/image`)
 
 export const fetchWarehouses = (params?: Record<string, string | number | boolean>) =>
   apiClient.get<PaginatedResponse<Warehouse>>('/v1/inventory/warehouses', { params })
@@ -901,6 +934,7 @@ export const fetchStockLedger = (params: { item_id: string; date_from: string; d
 // ── Sales — Full Customer type ────────────────────────────────────────────────
 export interface CustomerCategory {
   id: string
+  code?: string | null
   name: string
 }
 
@@ -909,20 +943,45 @@ export interface CustomerGroup {
   name: string
 }
 
+export interface CustomerDiscountPolicy {
+  id?: string
+  item_id: string | null
+  item_category_id: string | null
+  discount_percent: number
+  is_active?: boolean
+  item?: { id: string; item_code: string; name: string } | null
+  item_category?: { id: string; name: string } | null
+}
+
 export interface CustomerFull {
   id: string
   customer_code: string
   name: string
+  contact_person?: string | null
+  contact_number?: string | null
+  region?: string | null
+  country?: string | null
   customer_category_id: string | null
   customer_group_id: string | null
   tax_number: string | null
   credit_limit: number
   payment_terms_days: number
   assigned_salesperson_id: string | null
+  ledger_account_id?: string | null
+  contra_account_id?: string | null
+  is_vendor?: boolean
+  linked_supplier_id?: string | null
+  price_list_id?: string | null
+  default_warehouse_id?: string | null
   is_active: boolean
-  customer_category?: CustomerCategory
-  customer_group?: CustomerGroup
-  assigned_salesperson?: TenantUser
+  category?: CustomerCategory
+  group?: CustomerGroup
+  salesperson?: TenantUser
+  ledger_account?: Account | null
+  contra_account?: Account | null
+  price_list?: { id: string; name: string } | null
+  default_warehouse?: { id: string; warehouse_code: string; warehouse_name: string } | null
+  discount_policies?: CustomerDiscountPolicy[]
 }
 
 export const fetchCustomerCategories = (params?: Record<string, string | number | boolean>) =>
@@ -1311,10 +1370,31 @@ export const fetchReceivablesAging = (params?: { customer_id?: string }) =>
   apiClient.get('/v1/sales/reports/receivables-aging', { params })
 
 // ── Accounts — Suppliers & Payables ───────────────────────────────────────────
+export interface SupplierCategory {
+  id: string
+  code?: string | null
+  name: string
+  is_active?: boolean
+}
+
+export const fetchSupplierCategories = (params?: Record<string, string | number | boolean>) =>
+  apiClient.get<PaginatedResponse<SupplierCategory>>('/v1/settings/supplier-categories', { params })
+
+export const createSupplierCategory = (payload: Omit<SupplierCategory, 'id'>) =>
+  apiClient.post<{ data: SupplierCategory }>('/v1/settings/supplier-categories', payload)
+
+export const updateSupplierCategory = (id: string, payload: Partial<SupplierCategory>) =>
+  apiClient.patch<{ data: SupplierCategory }>(`/v1/settings/supplier-categories/${id}`, payload)
+
+export const deleteSupplierCategory = (id: string) =>
+  apiClient.delete(`/v1/settings/supplier-categories/${id}`)
+
 export interface Supplier {
   id: string
   supplier_code: string
   name: string
+  supplier_category_id?: string | null
+  category?: SupplierCategory
   tax_number?: string
   email?: string
   phone?: string

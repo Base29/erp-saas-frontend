@@ -206,6 +206,7 @@ const navSections: NavSection[] = [
       { to: '/settings/sequences', label: 'Sequences', icon: ListOrdered },
       { to: '/settings/categories', label: 'Product Categories', icon: Package },
       { to: '/settings/customer-categories', label: 'Customer Categories', icon: Users },
+      { to: '/settings/supplier-categories', label: 'Vendor Categories', icon: Building2 },
       { to: '/settings/users', label: 'Users', icon: UserCog },
       { to: '/settings/roles', label: 'Roles & Permissions', icon: ShieldCheck },
       { to: '/settings/subscription', label: 'Subscription', icon: CreditCard },

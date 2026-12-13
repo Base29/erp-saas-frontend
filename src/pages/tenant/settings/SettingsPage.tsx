@@ -57,6 +57,7 @@ export const SETTINGS_CATEGORIES: readonly Category[] = [
     tabs: [
       { id: 'categories', label: 'Product Categories', icon: Package, description: 'Organize your products and services' },
       { id: 'customer-categories', label: 'Customer Categories', icon: Users, description: 'Segment your customers' },
+      { id: 'supplier-categories', label: 'Vendor Categories', icon: Building2, description: 'Classify your vendors and suppliers' },
     ]
   },
   {

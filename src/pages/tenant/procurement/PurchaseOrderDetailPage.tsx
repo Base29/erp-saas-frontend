@@ -13,12 +13,15 @@ import {
   FileText,
   ShieldCheck,
   Pencil,
+  Download,
+  FileSpreadsheet,
+  BookOpen,
 } from 'lucide-react'
 import { procurementApi, type PurchaseOrder } from '@/api/procurement'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { formatCurrency, formatDate } from '@/utils/format'
+import { formatCurrency, formatDate, getActiveCurrency } from '@/utils/format'
 import { useAuthStore } from '@/store/authStore'
 import { canApprove } from '@/utils/permissions'
 import ApprovalActionModal from './components/ApprovalActionModal'
@@ -200,12 +203,30 @@ export default function PurchaseOrderDetailPage() {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => procurementApi.exportOrderExcel(po.id, po.po_number)}
+            className="gap-1.5 text-xs"
+          >
+            <FileSpreadsheet className="h-4 w-4" /> Excel
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => procurementApi.downloadOrderPdf(po.id, po.po_number)}
+            className="gap-1.5 text-xs"
+          >
+            <Download className="h-4 w-4" /> PDF
+          </Button>
           <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5 text-xs">
             <Printer className="h-4 w-4" /> Print PO
           </Button>
 
-          {po.approval_status === 'draft' && po.status !== 'cancelled' && po.posting_status !== 'posted' && (
+          {po.status !== 'cancelled' &&
+            po.posting_status !== 'posted' &&
+            !(po.goods_receipts || po.goodsReceipts || []).some((g: any) => g.posting_status === 'posted') && (
             <Button
               variant="outline"
               size="sm"
@@ -353,6 +374,18 @@ export default function PurchaseOrderDetailPage() {
           <CardContent className="space-y-1.5 text-xs">
             <div className="font-bold text-sm text-foreground">{po.supplier?.name}</div>
             <div className="text-muted-foreground font-mono">Code: {po.supplier?.supplier_code}</div>
+            {po.supplier_id && (
+              <div className="pt-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs gap-1.5"
+                  onClick={() => navigate(`/accounts/reports/supplier-statement?supplier_id=${po.supplier_id}`)}
+                >
+                  <BookOpen className="h-3.5 w-3.5" /> Ledger View
+                </Button>
+              </div>
+            )}
             {po.delivery_address && (
               <div className="pt-2 text-muted-foreground">
                 <span className="font-medium text-foreground">Delivery Site:</span> {po.delivery_address}
@@ -439,6 +472,9 @@ export default function PurchaseOrderDetailPage() {
               <thead className="bg-muted text-muted-foreground font-medium border-b">
                 <tr>
                   <th className="p-3 text-left">Item / Description</th>
+                  <th className="p-3 text-center">UOM</th>
+                  <th className="p-3 text-left">Warehouse</th>
+                  <th className="p-3 text-left">Batch / Expiry</th>
                   <th className="p-3 text-right">Ordered Qty</th>
                   <th className="p-3 text-right">Received Qty</th>
                   <th className="p-3 text-right">Billed Qty</th>
@@ -453,6 +489,7 @@ export default function PurchaseOrderDetailPage() {
                   const ordQty = Math.round(Number(line.quantity)) || 0
                   const recQty = Math.round(Number(line.received_quantity)) || 0
                   const billedQty = Math.round(Number(line.billed_quantity)) || 0
+                  const cur = po.currency_code || getActiveCurrency()
                   return (
                     <tr key={line.id} className="hover:bg-muted/30">
                       <td className="p-3">
@@ -462,6 +499,17 @@ export default function PurchaseOrderDetailPage() {
                             {line.item.item_code}
                           </div>
                         )}
+                      </td>
+                      <td className="p-3 text-center font-mono text-muted-foreground">
+                        {line.unit_of_measure?.abbreviation ?? '—'}
+                      </td>
+                      <td className="p-3 text-muted-foreground">
+                        {line.warehouse ? `${line.warehouse.warehouse_code}` : '—'}
+                      </td>
+                      <td className="p-3 text-xs text-muted-foreground">
+                        {line.batch_number || line.expiry_date
+                          ? `${line.batch_number || '—'}${line.expiry_date ? ` (${formatDate(line.expiry_date)})` : ''}`
+                          : '—'}
                       </td>
                       <td className="p-3 text-right font-medium">{ordQty.toLocaleString()}</td>
                       <td className="p-3 text-right font-medium">
@@ -473,16 +521,16 @@ export default function PurchaseOrderDetailPage() {
                         {billedQty.toLocaleString()}
                       </td>
                       <td className="p-3 text-right font-mono">
-                        {formatCurrency(Number(line.unit_price) || 0)}
+                        {formatCurrency(Number(line.unit_price) || 0, cur)}
                       </td>
                       <td className="p-3 text-right font-mono text-muted-foreground">
-                        {Number(line.discount_amount) > 0 ? `-${formatCurrency(Number(line.discount_amount))}` : '-'}
+                        {Number(line.discount_amount) > 0 ? `-${formatCurrency(Number(line.discount_amount), cur)}` : '-'}
                       </td>
                       <td className="p-3 text-right font-mono text-muted-foreground">
-                        {Number(line.tax_amount) > 0 ? `+${formatCurrency(Number(line.tax_amount))}` : '-'}
+                        {Number(line.tax_amount) > 0 ? `+${formatCurrency(Number(line.tax_amount), cur)}` : '-'}
                       </td>
                       <td className="p-3 text-right font-mono font-bold text-foreground">
-                        {formatCurrency(Number(line.line_total) || 0)}
+                        {formatCurrency(Number(line.line_total) || 0, cur)}
                       </td>
                     </tr>
                   )
@@ -493,30 +541,46 @@ export default function PurchaseOrderDetailPage() {
 
           {/* Totals Summary */}
           <div className="bg-muted/30 p-4 border-t flex flex-col items-end gap-1.5 text-xs">
-            <div className="flex justify-between w-64 text-muted-foreground">
+            <div className="flex justify-between w-72 text-muted-foreground">
               <span>Subtotal:</span>
-              <span className="font-mono text-foreground font-medium">{formatCurrency(Number(po.subtotal) || 0)}</span>
+              <span className="font-mono text-foreground font-medium">{formatCurrency(Number(po.subtotal) || 0, po.currency_code)}</span>
             </div>
             {Number(po.discount_amount) > 0 && (
-              <div className="flex justify-between w-64 text-muted-foreground">
-                <span>Discount:</span>
+              <div className="flex justify-between w-72 text-muted-foreground">
+                <span>Line Discounts:</span>
                 <span className="font-mono text-emerald-600 font-medium">
-                  -{formatCurrency(Number(po.discount_amount) || 0)}
+                  -{formatCurrency(Number(po.discount_amount) || 0, po.currency_code)}
+                </span>
+              </div>
+            )}
+            {Number(po.general_discount_amount) > 0 && (
+              <div className="flex justify-between w-72 text-muted-foreground">
+                <span>General Discount ({Number(po.general_discount_percent || 0)}%):</span>
+                <span className="font-mono text-emerald-600 font-medium">
+                  -{formatCurrency(Number(po.general_discount_amount) || 0, po.currency_code)}
                 </span>
               </div>
             )}
             {Number(po.tax_amount) > 0 && (
-              <div className="flex justify-between w-64 text-muted-foreground">
+              <div className="flex justify-between w-72 text-muted-foreground">
                 <span>Tax:</span>
                 <span className="font-mono text-foreground font-medium">
-                  +{formatCurrency(Number(po.tax_amount) || 0)}
+                  +{formatCurrency(Number(po.tax_amount) || 0, po.currency_code)}
                 </span>
               </div>
             )}
-            <div className="flex justify-between w-64 pt-2 border-t text-sm font-bold text-foreground">
+            <div className="flex justify-between w-72 pt-2 border-t text-sm font-bold text-foreground">
               <span>Total PO Value:</span>
-              <span className="font-mono text-primary font-bold">{formatCurrency(Number(po.total_amount) || 0)}</span>
+              <span className="font-mono text-primary font-bold">{formatCurrency(Number(po.total_amount) || 0, po.currency_code)}</span>
             </div>
+            {po.currency_code && po.currency_code !== getActiveCurrency() && (
+              <div className="flex justify-between w-72 text-[11px] text-muted-foreground">
+                <span>Converted ({getActiveCurrency()} @ {Number(po.exchange_rate || 1).toFixed(4)}):</span>
+                <span className="font-mono font-semibold text-foreground">
+                  {formatCurrency((Number(po.total_amount) || 0) * (Number(po.exchange_rate) || 1), getActiveCurrency())}
+                </span>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

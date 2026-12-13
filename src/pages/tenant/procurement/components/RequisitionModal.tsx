@@ -32,6 +32,8 @@ interface RequisitionModalProps {
 interface DraftLine {
   item_id: string
   item_description: string
+  category_name?: string
+  uom_label?: string
   quantity: number
   unit_of_measure_id?: string
   notes?: string
@@ -76,6 +78,8 @@ export default function RequisitionModal({
           requisition.lines.map((l) => ({
             item_id: l.item_id || '',
             item_description: l.item_description,
+            category_name: l.item?.category?.name || '—',
+            uom_label: l.unit_of_measure?.abbreviation || l.item?.base_uom?.abbreviation || '—',
             quantity: Math.round(Number(l.quantity)) || 1,
             unit_of_measure_id: l.unit_of_measure_id || undefined,
             notes: l.notes || '',
@@ -83,14 +87,17 @@ export default function RequisitionModal({
         )
       }
     } else {
+      const today = new Date().toISOString().slice(0, 10)
       setPurpose('')
       setPriority('medium')
-      setRequiredByDate('')
+      setRequiredByDate(today)
       setNotes('')
       setLines([
         {
           item_id: '',
           item_description: '',
+          category_name: '—',
+          uom_label: '—',
           quantity: 1,
         },
       ])
@@ -105,6 +112,11 @@ export default function RequisitionModal({
     if (selected) {
       newLines[index].item_description = selected.item_name
       newLines[index].unit_of_measure_id = selected.base_unit_of_measure_id
+      newLines[index].category_name = selected.category?.name || '—'
+      newLines[index].uom_label = selected.base_uom?.abbreviation || selected.base_uom?.name || '—'
+    } else {
+      newLines[index].category_name = '—'
+      newLines[index].uom_label = '—'
     }
     setLines(newLines)
   }
@@ -242,8 +254,10 @@ export default function RequisitionModal({
               <table className="w-full text-xs">
                 <thead className="bg-muted text-muted-foreground font-medium border-b">
                   <tr>
-                    <th className="p-2 text-left w-1/3">Inventory Item</th>
+                    <th className="p-2 text-left w-1/4">Inventory Item</th>
                     <th className="p-2 text-left">Description</th>
+                    <th className="p-2 text-left w-28">Category</th>
+                    <th className="p-2 text-center w-20">UOM</th>
                     <th className="p-2 text-right w-24">Requested Qty</th>
                     <th className="p-2 w-10"></th>
                   </tr>
@@ -277,6 +291,12 @@ export default function RequisitionModal({
                           className="h-8 text-xs"
                           required
                         />
+                      </td>
+                      <td className="p-2 text-muted-foreground">
+                        {line.category_name || '—'}
+                      </td>
+                      <td className="p-2 text-center font-mono text-muted-foreground">
+                        {line.uom_label || '—'}
                       </td>
                       <td className="p-2">
                         <Input

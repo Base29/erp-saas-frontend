@@ -13,7 +13,13 @@ export interface PurchaseRequisitionLine {
   cost_center_id?: string | null
   project_id?: string | null
   notes?: string | null
-  item?: { id: string; item_name: string; item_code: string } | null
+  item?: {
+    id: string
+    item_name: string
+    item_code: string
+    category?: { id: string; name: string } | null
+    base_uom?: { id: string; name: string; abbreviation: string } | null
+  } | null
   unit_of_measure?: { id: string; name: string; abbreviation: string } | null
   cost_center?: { id: string; code: string; name: string } | null
 }
@@ -54,6 +60,9 @@ export interface PurchaseOrderLine {
   received_quantity?: number
   billed_quantity?: number
   unit_of_measure_id?: string | null
+  warehouse_id?: string | null
+  batch_number?: string | null
+  expiry_date?: string | null
   unit_price: number
   discount_percent: number
   discount_amount: number
@@ -66,6 +75,7 @@ export interface PurchaseOrderLine {
   notes?: string | null
   item?: { id: string; item_name: string; item_code: string } | null
   unit_of_measure?: { id: string; name: string; abbreviation: string } | null
+  warehouse?: { id: string; warehouse_code: string; warehouse_name: string } | null
   cost_center?: { id: string; code: string; name: string } | null
 }
 
@@ -81,6 +91,8 @@ export interface PurchaseOrder {
   subtotal: number | string
   tax_amount: number | string
   discount_amount: number | string
+  general_discount_percent?: number | string
+  general_discount_amount?: number | string
   total_amount: number | string
   payment_terms?: string | null
   delivery_address?: string | null
@@ -367,6 +379,28 @@ export const procurementApi = {
   cancelOrder: async (id: string) => {
     const response = await apiClient.post(`/v1/procurement/orders/${id}/cancel`)
     return response.data
+  },
+  downloadOrderPdf: async (id: string, poNumber: string) => {
+    const response = await apiClient.get(`/v1/procurement/orders/${id}/pdf`, { responseType: 'blob' })
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `PO-${poNumber}.pdf`)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(url)
+  },
+  exportOrderExcel: async (id: string, poNumber: string) => {
+    const response = await apiClient.get(`/v1/procurement/orders/${id}/export`, { responseType: 'blob' })
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8;' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `PO-${poNumber}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(url)
   },
   getOrderReconciliation: async (id: string) => {
     const response = await apiClient.get(`/v1/procurement/orders/${id}/reconciliation`)

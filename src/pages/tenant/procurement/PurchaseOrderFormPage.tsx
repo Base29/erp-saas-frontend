@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect'
-import { fetchSuppliers, fetchItems } from '@/api/tenant'
+import { fetchSuppliers, fetchItems, fetchWarehouses, fetchUoms, type Warehouse, type UnitOfMeasure } from '@/api/tenant'
 import { procurementApi, type PurchaseRequisition, type PurchaseRequisitionLine } from '@/api/procurement'
 import { formatCurrency, getActiveCurrency } from '@/utils/format'
 import { CURRENCIES } from '@/utils/currencies'
@@ -26,6 +26,9 @@ interface DraftPOLine {
   item_description: string
   quantity: number
   unit_of_measure_id?: string
+  warehouse_id?: string
+  batch_number?: string
+  expiry_date?: string
   unit_price: number
   discount_percent: number
   discount_amount: number
@@ -52,6 +55,7 @@ export default function PurchaseOrderFormPage() {
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('')
   const [currencyCode, setCurrencyCode] = useState(() => getActiveCurrency())
   const [exchangeRate, setExchangeRate] = useState(1.0)
+  const [generalDiscountPercent, setGeneralDiscountPercent] = useState(0)
   const [paymentTerms, setPaymentTerms] = useState('Net 30')
   const [deliveryAddress, setDeliveryAddress] = useState('')
   const [notes, setNotes] = useState('')
@@ -81,12 +85,17 @@ export default function PurchaseOrderFormPage() {
     enabled: isEdit,
   })
   const existingOrder = existingOrderResponse?.data
+  const hasPostedGrn = Boolean(
+    (existingOrder?.goods_receipts || existingOrder?.goodsReceipts || []).some(
+      (grn: { posting_status?: string }) => grn.posting_status === 'posted'
+    )
+  )
   const isOrderLocked = Boolean(
     isEdit &&
       existingOrder &&
-      (existingOrder.approval_status !== 'draft' ||
-        existingOrder.posting_status === 'posted' ||
-        existingOrder.status === 'cancelled')
+      (existingOrder.posting_status === 'posted' ||
+        existingOrder.status === 'cancelled' ||
+        hasPostedGrn)
   )
 
   useEffect(() => {
@@ -97,6 +106,7 @@ export default function PurchaseOrderFormPage() {
     setExpectedDeliveryDate(existingOrder.expected_delivery_date ? String(existingOrder.expected_delivery_date).slice(0, 10) : '')
     setCurrencyCode(existingOrder.currency_code || getActiveCurrency())
     setExchangeRate(Number(existingOrder.exchange_rate) || 1.0)
+    setGeneralDiscountPercent(Number(existingOrder.general_discount_percent) || 0)
     setPaymentTerms(existingOrder.payment_terms || 'Net 30')
     setDeliveryAddress(existingOrder.delivery_address || '')
     setNotes(existingOrder.notes || '')
@@ -113,6 +123,9 @@ export default function PurchaseOrderFormPage() {
           item_description: l.item_description || '',
           quantity: Number(l.quantity) || 1,
           unit_of_measure_id: l.unit_of_measure_id || undefined,
+          warehouse_id: l.warehouse_id || undefined,
+          batch_number: l.batch_number || '',
+          expiry_date: l.expiry_date ? String(l.expiry_date).slice(0, 10) : '',
           unit_price: Number(l.unit_price) || 0,
           discount_percent: Number(l.discount_percent) || 0,
           discount_amount: Number(l.discount_amount) || 0,
@@ -138,6 +151,19 @@ export default function PurchaseOrderFormPage() {
     queryFn: () => fetchItems({ per_page: 200 }).then((r) => r.data.data),
   })
   const items = itemsData ?? []
+
+  // Load warehouses & UOMs for line-level selection
+  const { data: warehousesData } = useQuery({
+    queryKey: ['warehouses-all'],
+    queryFn: () => fetchWarehouses({ is_active: 1, per_page: 500 }).then((r) => r.data.data),
+  })
+  const warehouses: Warehouse[] = warehousesData ?? []
+
+  const { data: uomsData } = useQuery({
+    queryKey: ['uoms-all'],
+    queryFn: () => fetchUoms({ all: true }).then((r) => r.data.data),
+  })
+  const uoms: UnitOfMeasure[] = uomsData ?? []
 
   // Load approved & incomplete purchase requisitions for direct selection
   const { data: requisitionsData, isLoading: isLoadingRequisitions } = useQuery({
@@ -356,8 +382,12 @@ export default function PurchaseOrderFormPage() {
 
   const subtotal = lines.reduce((acc, curr) => acc + (Number(curr.quantity) * Number(curr.unit_price) || 0), 0)
   const discountTotal = lines.reduce((acc, curr) => acc + (Number(curr.discount_amount) || 0), 0)
+  const generalDiscountAmount = Math.max(0, subtotal - discountTotal) * ((Number(generalDiscountPercent) || 0) / 100)
   const taxTotal = lines.reduce((acc, curr) => acc + (Number(curr.tax_amount) || 0), 0)
-  const grandTotal = (subtotal - discountTotal) + taxTotal
+  const grandTotal = Math.max(0, (subtotal - discountTotal - generalDiscountAmount) + taxTotal)
+  const baseCurrency = getActiveCurrency()
+  const isForeignCurrency = currencyCode !== baseCurrency
+  const convertedGrandTotal = grandTotal * (Number(exchangeRate) || 1)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -381,6 +411,8 @@ export default function PurchaseOrderFormPage() {
         expected_delivery_date: expectedDeliveryDate || null,
         currency_code: currencyCode,
         exchange_rate: Number(exchangeRate) || 1.0,
+        general_discount_percent: Number(generalDiscountPercent) || 0,
+        general_discount_amount: Number(generalDiscountAmount.toFixed(2)),
         payment_terms: paymentTerms,
         delivery_address: deliveryAddress || null,
         purchase_requisition_id: (selectedRequisitionId && selectedRequisitionId !== 'none') ? selectedRequisitionId : null,
@@ -392,6 +424,9 @@ export default function PurchaseOrderFormPage() {
           item_description: l.item_description,
           quantity: Number(l.quantity),
           unit_of_measure_id: l.unit_of_measure_id || null,
+          warehouse_id: l.warehouse_id || null,
+          batch_number: l.batch_number || null,
+          expiry_date: l.expiry_date || null,
           unit_price: Number(l.unit_price),
           discount_percent: Number(l.discount_percent),
           discount_amount: Number(l.discount_amount),
@@ -634,14 +669,18 @@ export default function PurchaseOrderFormPage() {
               <table className="w-full text-xs">
                 <thead className="bg-muted text-muted-foreground font-medium border-b">
                   <tr>
-                    <th className="p-2.5 text-left w-1/4">Inventory Item</th>
-                    <th className="p-2.5 text-left">Description</th>
-                    <th className="p-2.5 text-right w-20">Qty</th>
-                    <th className="p-2.5 text-right w-24">Price</th>
-                    <th className="p-2.5 text-right w-20">Disc %</th>
-                    <th className="p-2.5 text-right w-20">Tax %</th>
-                    <th className="p-2.5 text-right w-28">Total</th>
-                    <th className="p-2.5 w-10"></th>
+                    <th className="p-2 text-left min-w-[160px]">Inventory Item</th>
+                    <th className="p-2 text-left min-w-[140px]">Description</th>
+                    <th className="p-2 text-left w-24">UOM</th>
+                    <th className="p-2 text-left w-32">Warehouse</th>
+                    <th className="p-2 text-left w-24">Batch #</th>
+                    <th className="p-2 text-left w-28">Expiry</th>
+                    <th className="p-2 text-right w-20">Qty</th>
+                    <th className="p-2 text-right w-24">Price</th>
+                    <th className="p-2 text-right w-16">Disc %</th>
+                    <th className="p-2 text-right w-16">Tax %</th>
+                    <th className="p-2 text-right w-28">Total</th>
+                    <th className="p-2 w-8"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -672,6 +711,54 @@ export default function PurchaseOrderFormPage() {
                           placeholder="Item specifications..."
                           className="h-8 text-xs"
                           required
+                        />
+                      </td>
+                      <td className="p-2">
+                        <Select
+                          value={line.unit_of_measure_id || '__none__'}
+                          onValueChange={(val) => handleLineChange(idx, 'unit_of_measure_id', val === '__none__' ? undefined : val)}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="UOM" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">—</SelectItem>
+                            {uoms.map((u) => (
+                              <SelectItem key={u.id} value={u.id}>{u.abbreviation}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                      <td className="p-2">
+                        <Select
+                          value={line.warehouse_id || '__none__'}
+                          onValueChange={(val) => handleLineChange(idx, 'warehouse_id', val === '__none__' ? undefined : val)}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Warehouse" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">Default</SelectItem>
+                            {warehouses.map((w) => (
+                              <SelectItem key={w.id} value={w.id}>{w.warehouse_code}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                      <td className="p-2">
+                        <Input
+                          value={line.batch_number || ''}
+                          onChange={(e) => handleLineChange(idx, 'batch_number', e.target.value)}
+                          placeholder="Batch"
+                          className="h-8 text-xs"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <Input
+                          type="date"
+                          value={line.expiry_date || ''}
+                          onChange={(e) => handleLineChange(idx, 'expiry_date', e.target.value)}
+                          className="h-8 text-xs"
                         />
                       </td>
                       <td className="p-2">
@@ -718,8 +805,8 @@ export default function PurchaseOrderFormPage() {
                           className="h-8 text-xs text-right font-mono"
                         />
                       </td>
-                      <td className="p-2 text-right font-mono font-medium text-foreground">
-                        {formatCurrency(line.line_total)}
+                      <td className="p-2 text-right font-mono font-medium text-foreground whitespace-nowrap">
+                        {formatCurrency(line.line_total, currencyCode)}
                       </td>
                       <td className="p-2 text-center">
                         <Button
@@ -740,27 +827,50 @@ export default function PurchaseOrderFormPage() {
             </div>
 
             {/* Calculations Footer */}
-            <div className="bg-muted/40 p-4 border-t flex flex-col items-end gap-1.5 text-xs">
-              <div className="flex justify-between w-64 text-muted-foreground">
+            <div className="bg-muted/40 p-4 border-t flex flex-col items-end gap-2 text-xs">
+              <div className="flex justify-between w-72 text-muted-foreground">
                 <span>Subtotal:</span>
-                <span className="font-mono text-foreground font-medium">{formatCurrency(subtotal)}</span>
+                <span className="font-mono text-foreground font-medium">{formatCurrency(subtotal, currencyCode)}</span>
               </div>
               {discountTotal > 0 && (
-                <div className="flex justify-between w-64 text-muted-foreground">
-                  <span>Discount:</span>
-                  <span className="font-mono text-emerald-600 font-medium">-{formatCurrency(discountTotal)}</span>
+                <div className="flex justify-between w-72 text-muted-foreground">
+                  <span>Line Discounts:</span>
+                  <span className="font-mono text-emerald-600 font-medium">-{formatCurrency(discountTotal, currencyCode)}</span>
                 </div>
               )}
-              {taxTotal > 0 && (
-                <div className="flex justify-between w-64 text-muted-foreground">
-                  <span>Estimated Tax:</span>
-                  <span className="font-mono text-foreground font-medium">+{formatCurrency(taxTotal)}</span>
+              <div className="flex items-center justify-between w-72 text-muted-foreground gap-2">
+                <span>General Discount (%):</span>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="number"
+                    step="any"
+                    min="0"
+                    max="100"
+                    value={generalDiscountPercent}
+                    onChange={(e) => setGeneralDiscountPercent(parseFloat(e.target.value) || 0)}
+                    className="h-7 w-16 text-right font-mono text-xs"
+                  />
+                  {generalDiscountAmount > 0 && (
+                    <span className="font-mono text-emerald-600">-{formatCurrency(generalDiscountAmount, currencyCode)}</span>
+                  )}
                 </div>
-              )}
-              <div className="flex justify-between w-64 pt-2 border-t text-sm font-bold text-foreground">
-                <span>Grand Total:</span>
-                <span className="font-mono text-primary">{formatCurrency(grandTotal)}</span>
               </div>
+              {taxTotal > 0 && (
+                <div className="flex justify-between w-72 text-muted-foreground">
+                  <span>Estimated Tax:</span>
+                  <span className="font-mono text-foreground font-medium">+{formatCurrency(taxTotal, currencyCode)}</span>
+                </div>
+              )}
+              <div className="flex justify-between w-72 pt-2 border-t text-sm font-bold text-foreground">
+                <span>Grand Total:</span>
+                <span className="font-mono text-primary">{formatCurrency(grandTotal, currencyCode)}</span>
+              </div>
+              {isForeignCurrency && (
+                <div className="flex justify-between w-72 text-[11px] text-muted-foreground">
+                  <span>Converted ({baseCurrency} @ {Number(exchangeRate).toFixed(4)}):</span>
+                  <span className="font-mono font-semibold text-foreground">{formatCurrency(convertedGrandTotal, baseCurrency)}</span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -2,10 +2,11 @@ import { useState, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, AlertCircle, Upload, BookOpen } from 'lucide-react'
 import BulkImportModal from '@/components/import/BulkImportModal'
-import { fetchSuppliers, type Supplier } from '@/api/tenant'
+import { fetchSuppliers, fetchSupplierCategories, type Supplier } from '@/api/tenant'
 import DataTable from '@/components/DataTable'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import SupplierModal from './SupplierModal'
 import SupplierProfileDrawer from './SupplierProfileDrawer'
 import { useAuthStore } from '@/store/authStore'
@@ -22,13 +23,23 @@ export default function SuppliersPage() {
   const [importOpen, setImportOpen] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null)
   const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
 
+  const { data: categoriesData } = useQuery({
+    queryKey: ['supplier-categories-all'],
+    queryFn: () => fetchSupplierCategories({ per_page: 500 }).then((r) => r.data.data),
+  })
+  const categories = categoriesData ?? []
+
   const queryParams = useMemo(() => {
-    const params: Record<string, string | number> = { page }
+    const params: Record<string, string | number | boolean> = { page }
     if (search.trim()) params.search = search.trim()
+    if (categoryFilter && categoryFilter !== '__all__') params.supplier_category_id = categoryFilter
+    if (statusFilter && statusFilter !== '__all__') params.is_active = statusFilter === 'active'
     return params
-  }, [search, page])
+  }, [search, categoryFilter, statusFilter, page])
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['suppliers', queryParams],
@@ -77,6 +88,11 @@ export default function SuppliersPage() {
           {row.original.name}
         </button>
       ),
+    },
+    {
+      id: 'category',
+      header: 'Category',
+      cell: ({ row }) => row.original.category?.name ?? '—',
     },
     {
       accessorKey: 'email',
@@ -181,11 +197,50 @@ export default function SuppliersPage() {
           setSearch(val)
           setPage(1)
         }}
-        hasActiveFilters={Boolean(search)}
+        hasActiveFilters={Boolean(search || (categoryFilter && categoryFilter !== '__all__') || (statusFilter && statusFilter !== '__all__'))}
         onClearFilters={() => {
           setSearch('')
+          setCategoryFilter('')
+          setStatusFilter('')
           setPage(1)
         }}
+        toolbarExtra={
+          <div className="flex items-center gap-2">
+            <Select
+              value={categoryFilter || '__all__'}
+              onValueChange={(val) => {
+                setCategoryFilter(val === '__all__' ? '' : val)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="h-9 w-40 text-sm">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All Categories</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={statusFilter || '__all__'}
+              onValueChange={(val) => {
+                setStatusFilter(val === '__all__' ? '' : val)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="h-9 w-32 text-sm">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        }
       />
 
       <SupplierModal

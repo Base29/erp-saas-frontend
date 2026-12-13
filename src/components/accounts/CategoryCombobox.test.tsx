@@ -67,7 +67,8 @@ describe('CategoryCombobox', () => {
     fireEvent.change(searchInput, { target: { value: 'Trainee' } })
 
     expect(screen.getByText('1 matching category')).toBeInTheDocument()
-    expect(screen.getByText('Expenses > Operating Expenses > Trainee Salaries [5210]')).toBeInTheDocument()
+    expect(screen.getByText('Trainee Salaries [5210]')).toBeInTheDocument()
+    expect(screen.getByText('Expenses › Operating Expenses')).toBeInTheDocument()
     expect(screen.queryByText('Assets [1000]')).not.toBeInTheDocument()
   })
 
@@ -84,7 +85,7 @@ describe('CategoryCombobox', () => {
 
     fireEvent.pointerDown(screen.getByRole('combobox'), { pointerId: 1, button: 0 })
 
-    const option = screen.getByText('Expenses > Operating Expenses > Trainee Salaries [5210]')
+    const option = screen.getByText('Trainee Salaries [5210]')
     fireEvent.click(option)
 
     expect(onChange).toHaveBeenCalledWith('cat-3')

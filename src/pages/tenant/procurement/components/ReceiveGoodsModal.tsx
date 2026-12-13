@@ -50,7 +50,9 @@ interface ReceiveLine {
   rejected_qty: number
   qc_notes: string
   unit_cost: number
+  warehouse_id: string
   batch_number: string
+  expiry_date: string
   is_originally_linked: boolean
 }
 
@@ -113,7 +115,9 @@ export default function ReceiveGoodsModal({
             rejected_qty: 0,
             qc_notes: '',
             unit_cost: Number(l.unit_price) || 0,
-            batch_number: '',
+            warehouse_id: l.warehouse_id || '',
+            batch_number: l.batch_number || '',
+            expiry_date: l.expiry_date ? String(l.expiry_date).slice(0, 10) : '',
             is_originally_linked: Boolean(origItemId),
           }
         })
@@ -226,12 +230,15 @@ export default function ReceiveGoodsModal({
         lines: validLines.map((l) => ({
           purchase_order_line_id: l.purchase_order_line_id,
           item_id: l.item_id,
+          warehouse_id: l.warehouse_id || warehouseId,
           quantity: l.receive_qty,
           accepted_quantity: l.accepted_qty,
           rejected_quantity: l.rejected_qty,
           qc_status: l.rejected_qty > 0 ? (l.accepted_qty > 0 ? 'partial' : 'failed') : 'passed',
           qc_notes: l.qc_notes || undefined,
           unit_cost: l.unit_cost,
+          batch_number: l.accepted_qty > 0 ? (l.batch_number || undefined) : undefined,
+          expiry_date: l.accepted_qty > 0 ? (l.expiry_date || undefined) : undefined,
         })),
       })
 
@@ -246,7 +253,7 @@ export default function ReceiveGoodsModal({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PackageCheck className="h-5 w-5 text-primary" />
@@ -311,18 +318,21 @@ export default function ReceiveGoodsModal({
                 <thead className="bg-muted text-muted-foreground font-medium border-b">
                   <tr>
                     <th className="p-2.5 text-left">Item / Inventory Mapping</th>
-                    <th className="p-2.5 text-right w-20">Ordered</th>
-                    <th className="p-2.5 text-right w-20">Prior Rec.</th>
-                    <th className="p-2.5 text-right w-24">Receiving</th>
-                    <th className="p-2.5 text-right w-20 text-emerald-600">Accepted</th>
+                    <th className="p-2.5 text-left w-32">Warehouse</th>
+                    <th className="p-2.5 text-left w-28">Batch #</th>
+                    <th className="p-2.5 text-left w-32">Expiry Date</th>
+                    <th className="p-2.5 text-right w-16">Ordered</th>
+                    <th className="p-2.5 text-right w-16">Prior Rec.</th>
+                    <th className="p-2.5 text-right w-20">Receiving</th>
+                    <th className="p-2.5 text-right w-16 text-emerald-600">Accepted</th>
                     <th className="p-2.5 text-right w-20 text-rose-600">Rejected</th>
-                    <th className="p-2.5 text-left w-36">QC Reason</th>
+                    <th className="p-2.5 text-left w-32">QC Reason</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {lines.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={10} className="p-8 text-center text-muted-foreground">
                         <PackageCheck className="h-8 w-8 mx-auto mb-2 text-emerald-500 opacity-80" />
                         <div className="font-semibold text-foreground text-sm">No pending items to receive</div>
                         <div className="text-xs mt-1">
@@ -393,6 +403,40 @@ export default function ReceiveGoodsModal({
                               )}
                             </div>
                           )}
+                        </td>
+                        <td className="p-2">
+                          <Select
+                            value={line.warehouse_id || '__default__'}
+                            onValueChange={(val) => updateLine(idx, { warehouse_id: val === '__default__' ? '' : val })}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue placeholder="Header WH" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__default__">Header WH</SelectItem>
+                              {warehouses.map((w) => (
+                                <SelectItem key={w.id} value={w.id}>{w.warehouse_code}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </td>
+                        <td className="p-2">
+                          <Input
+                            value={line.batch_number}
+                            onChange={(e) => updateLine(idx, { batch_number: e.target.value })}
+                            placeholder={line.accepted_qty === 0 ? 'N/A (Rejected)' : 'Batch #'}
+                            className="h-8 text-xs"
+                            disabled={line.accepted_qty === 0}
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Input
+                            type="date"
+                            value={line.expiry_date}
+                            onChange={(e) => updateLine(idx, { expiry_date: e.target.value })}
+                            className="h-8 text-xs"
+                            disabled={line.accepted_qty === 0}
+                          />
                         </td>
                         <td className="p-2.5 text-right font-medium">{formatQuantity(line.ordered_qty)}</td>
                         <td className="p-2.5 text-right text-muted-foreground">{formatQuantity(line.already_received_qty)}</td>

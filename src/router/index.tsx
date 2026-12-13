@@ -31,6 +31,7 @@ import RolesTab from '@/pages/tenant/settings/RolesTab'
 import ActiveModulesTab from '@/pages/tenant/settings/ActiveModulesTab'
 import ProductCategoriesTab from '@/pages/tenant/settings/ProductCategoriesTab'
 import CustomerCategoriesTab from '@/pages/tenant/settings/CustomerCategoriesTab'
+import SupplierCategoriesTab from '@/pages/tenant/settings/SupplierCategoriesTab'
 import CompaniesTab from '@/pages/tenant/settings/CompaniesTab'
 import AccountCategoriesTab from '@/pages/tenant/settings/AccountCategoriesTab'
 import DataMigrationPage from '@/pages/tenant/settings/DataMigrationPage'
@@ -228,6 +229,7 @@ export const router = createBrowserRouter([
                   { path: 'sequences', element: <SequencesTab /> },
                   { path: 'categories', element: <ProductCategoriesTab /> },
                   { path: 'customer-categories', element: <CustomerCategoriesTab /> },
+                  { path: 'supplier-categories', element: <SupplierCategoriesTab /> },
                   { path: 'users', element: <UsersTab /> },
                   { path: 'roles', element: <RolesTab /> },
                   { path: 'data-migration', element: <DataMigrationPage /> },

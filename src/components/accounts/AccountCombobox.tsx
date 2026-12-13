@@ -15,7 +15,7 @@ interface AccountComboboxProps {
   placeholder?: string
   disabled?: boolean
   isLoading?: boolean
-  filterType?: 'expense' | 'asset' | 'bank_cash' | 'all'
+  filterType?: 'expense' | 'asset' | 'bank_cash' | 'revenue' | 'cogs' | 'all'
   className?: string
   allowAll?: boolean
   allLabel?: string
@@ -155,6 +155,35 @@ export default function AccountCombobox({
           catName.includes('inventory') ||
           code.startsWith('1') ||
           code.startsWith('3')
+        )
+      })
+    }
+    if (filterType === 'revenue') {
+      return safeAccounts.filter((a) => {
+        const catName = a.account_category?.name?.toLowerCase() || ''
+        const typeName = a.account_type?.name?.toLowerCase() || ''
+        const code = a.account_code || ''
+        return (
+          catName.includes('revenue') ||
+          catName.includes('income') ||
+          catName.includes('sales') ||
+          typeName.includes('revenue') ||
+          typeName.includes('income') ||
+          code.startsWith('4')
+        )
+      })
+    }
+    if (filterType === 'cogs') {
+      return safeAccounts.filter((a) => {
+        const catName = a.account_category?.name?.toLowerCase() || ''
+        const name = a.account_name?.toLowerCase() || ''
+        const code = a.account_code || ''
+        return (
+          catName.includes('cost of') ||
+          catName.includes('cogs') ||
+          name.includes('cost of') ||
+          name.includes('cogs') ||
+          code.startsWith('5')
         )
       })
     }

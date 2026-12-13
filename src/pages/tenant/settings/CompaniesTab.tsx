@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { fetchCompanies, createCompany, updateCompany, uploadCompanyLogo, deleteCompanyLogo, deleteCompany, type Company } from '@/api/tenant'
+import { fetchCompanies, createCompany, updateCompany, uploadCompanyLogo, deleteCompanyLogo, deleteCompany, previewSequence, type Company } from '@/api/tenant'
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/utils/currencies'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -59,6 +59,12 @@ export default function CompaniesTab() {
   const logoInputRef = useRef<HTMLInputElement | null>(null)
   const [page, setPage] = useState(1)
   const { activeCompanyId, setActiveCompanyId, setActiveCompanyCurrency } = useAuthStore()
+
+  const { data: nextCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'company'],
+    queryFn: () => previewSequence('company').then((r) => r.data.data.next_number),
+    enabled: open && !editingCompany,
+  })
 
   useEffect(() => {
     return () => {
@@ -137,6 +143,7 @@ export default function CompaniesTab() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['companies'] })
+      queryClient.invalidateQueries({ queryKey: ['sequence-preview', 'company'] })
       setOpen(false)
       resetLogoState(null)
     },
@@ -169,6 +176,7 @@ export default function CompaniesTab() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['companies'] })
+      queryClient.invalidateQueries({ queryKey: ['sequence-preview', 'company'] })
       setOpen(false)
       resetLogoState(null)
     },
@@ -211,6 +219,15 @@ export default function CompaniesTab() {
   }
 
   const columns: ColumnDef<Company>[] = [
+    {
+      accessorKey: 'code',
+      header: 'Code',
+      cell: ({ row }) => (
+        <span className="font-mono text-xs font-semibold text-primary">
+          {row.original.code || '—'}
+        </span>
+      ),
+    },
     {
       accessorKey: 'name',
       header: 'Company Name',
@@ -319,6 +336,16 @@ export default function CompaniesTab() {
             <DialogTitle>{editingCompany ? 'Edit Company' : 'Add New Company'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
+            <div className="space-y-1">
+              <Label>Company Code</Label>
+              <Input
+                value={editingCompany ? (editingCompany.code || '—') : (nextCodePreview || 'Auto-generated (e.g. CMP-00001)')}
+                readOnly
+                disabled
+                className="bg-muted font-mono cursor-not-allowed"
+              />
+            </div>
+
             {/* Company Logo Upload */}
             <div className="flex items-center gap-4 p-3 rounded-lg border border-border/60 bg-muted/20">
               {logoPreviewUrl ? (

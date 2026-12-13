@@ -648,11 +648,11 @@ export default function ChartOfAccountsPage() {
 
       {/* Account Modal */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md overflow-hidden">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Account' : 'New Account'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit((v) => saveAccount.mutate(v))} className="space-y-4 py-2">
+          <form onSubmit={handleSubmit((v) => saveAccount.mutate(v))} className="space-y-4 py-2 min-w-0">
             <div className="space-y-1">
               <Label>Category</Label>
               <CategoryCombobox

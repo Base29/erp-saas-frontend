@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Plus, Pencil } from 'lucide-react'
-import { fetchWarehouses, createWarehouse, updateWarehouse, previewSequence, type Warehouse } from '@/api/tenant'
+import { fetchWarehouses, createWarehouse, updateWarehouse, previewSequence, fetchUsers, type Warehouse } from '@/api/tenant'
 import DataTable from '@/components/DataTable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,10 @@ const schema = z.object({
   warehouse_code: z.string().max(50, 'Max 50 characters').optional().default(''),
   warehouse_name: z.string().min(1, 'Required'),
   location_description: z.string().nullable().default(null),
+  manager_id: z.string().nullable().optional().default(null),
+  manager_name: z.string().nullable().optional().default(null),
+  contact_number: z.string().nullable().optional().default(null),
+  contact_email: z.string().email('Invalid email').nullable().optional().or(z.literal('')).default(null),
   is_active: z.boolean().default(true),
 })
 
@@ -51,29 +55,63 @@ export default function WarehousesPage() {
     enabled: open && !editing,
   })
 
+  const { data: usersData } = useQuery({
+    queryKey: ['users-active-dropdown'],
+    queryFn: () => fetchUsers({ is_active: 1, per_page: 500 }).then((r) => r.data.data).catch(() => []),
+    enabled: open,
+  })
+  const users = usersData ?? []
+
   const warehouses = data?.data ?? []
 
   const save = useMutation({
-    mutationFn: (v: FormValues) =>
-      editing ? updateWarehouse(editing.id, v) : createWarehouse(v as Omit<Warehouse, 'id'>),
+    mutationFn: (v: FormValues) => {
+      const payload = {
+        ...v,
+        manager_id: v.manager_id || null,
+        manager_name: v.manager_name || null,
+        contact_number: v.contact_number || null,
+        contact_email: v.contact_email || null,
+      }
+      return editing ? updateWarehouse(editing.id, payload) : createWarehouse(payload as Omit<Warehouse, 'id'>)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['warehouses'] })
+      qc.invalidateQueries({ queryKey: ['sequence-preview', 'warehouse'] })
       setOpen(false)
     },
   })
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } =
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } =
     useForm<FormValues>({ resolver: zodResolver(schema) })
 
   const openCreate = () => {
     setEditing(null)
-    reset({ warehouse_code: '', warehouse_name: '', location_description: null, is_active: true })
+    reset({
+      warehouse_code: '',
+      warehouse_name: '',
+      location_description: null,
+      manager_id: null,
+      manager_name: null,
+      contact_number: null,
+      contact_email: null,
+      is_active: true,
+    })
     setOpen(true)
   }
 
   const openEdit = (w: Warehouse) => {
     setEditing(w)
-    reset({ warehouse_code: w.warehouse_code, warehouse_name: w.warehouse_name, location_description: w.location_description, is_active: w.is_active })
+    reset({
+      warehouse_code: w.warehouse_code,
+      warehouse_name: w.warehouse_name,
+      location_description: w.location_description,
+      manager_id: w.manager_id ?? null,
+      manager_name: w.manager_name ?? null,
+      contact_number: w.contact_number ?? null,
+      contact_email: w.contact_email ?? null,
+      is_active: w.is_active,
+    })
     setOpen(true)
   }
 
@@ -81,6 +119,16 @@ export default function WarehousesPage() {
     { accessorKey: 'warehouse_code', header: 'Code', enableSorting: true },
     { accessorKey: 'warehouse_name', header: 'Name', enableSorting: true },
     { accessorKey: 'location_description', header: 'Location', cell: ({ row }) => row.original.location_description ?? '—' },
+    {
+      id: 'manager',
+      header: 'WH Manager',
+      cell: ({ row }) => row.original.manager?.name || row.original.manager_name || '—',
+    },
+    {
+      accessorKey: 'contact_number',
+      header: 'Contact #',
+      cell: ({ row }) => row.original.contact_number || '—',
+    },
     { accessorKey: 'is_active', header: 'Status', cell: ({ row }) => <Badge variant={row.original.is_active ? 'success' : 'secondary'}>{row.original.is_active ? 'Active' : 'Inactive'}</Badge> },
     ...(canEdit ? [{
       id: 'actions', header: '',
@@ -148,7 +196,6 @@ export default function WarehousesPage() {
             <div className="space-y-1">
               <Label>Warehouse Code</Label>
               <Input
-                {...register('warehouse_code')}
                 value={editing ? editing.warehouse_code : (nextCodePreview || 'Auto-generated (e.g. WH-00001)')}
                 readOnly
                 disabled
@@ -164,6 +211,47 @@ export default function WarehousesPage() {
             <div className="space-y-1">
               <Label>Location</Label>
               <Input {...register('location_description')} placeholder="Optional location description" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>WH Manager (User)</Label>
+                <Select
+                  value={watch('manager_id') || '__none__'}
+                  onValueChange={(val) => {
+                    const id = val === '__none__' ? null : val
+                    setValue('manager_id', id)
+                    const selectedUser = users.find((u) => u.id === id)
+                    if (selectedUser && !watch('manager_name')) {
+                      setValue('manager_name', selectedUser.name)
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select employee…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">None / Custom</SelectItem>
+                    {users.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Manager / Contact Name</Label>
+                <Input {...register('manager_name')} placeholder="Responsible person" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Contact #</Label>
+                <Input {...register('contact_number')} placeholder="+92 300 0000000" />
+              </div>
+              <div className="space-y-1">
+                <Label>Contact Email</Label>
+                <Input {...register('contact_email')} type="email" placeholder="wh@company.com" />
+                {errors.contact_email && <p className="text-xs text-destructive">{errors.contact_email.message}</p>}
+              </div>
             </div>
             <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input type="checkbox" className="h-4 w-4 rounded border" {...register('is_active')} />

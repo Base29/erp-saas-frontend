@@ -229,7 +229,9 @@ export default function PurchaseOrdersPage() {
                   Post Order
                 </Button>
               )}
-              {po.approval_status === 'draft' && po.status !== 'cancelled' && po.posting_status !== 'posted' && (
+              {po.status !== 'cancelled' &&
+                po.posting_status !== 'posted' &&
+                !['partially_received', 'fully_received', 'completed'].includes(po.status) && (
                 <Button
                   size="sm"
                   variant="ghost"

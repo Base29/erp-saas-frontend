@@ -12,6 +12,7 @@ import {
   fetchUsers,
   fetchProductCategories,
   fetchCustomerCategories,
+  fetchSupplierCategories,
 } from '@/api/tenant'
 import {
   Building2,
@@ -223,6 +224,21 @@ export const SETTING_TILES: SettingTileDefinition[] = [
     keywords: ['customer categories', 'customer segmentation', 'clients', 'tiers', 'wholesale', 'retail', 'customer groups'],
   },
   {
+    id: 'supplier-categories',
+    title: 'Vendor Categories',
+    subtitle: 'Supplier classification & procurement groups',
+    description: 'Organize vendors and suppliers into categories such as raw materials, services, logistics, or import partners.',
+    to: '/settings/supplier-categories',
+    category: 'master_data',
+    categoryLabel: 'Master Data',
+    icon: Building2,
+    colorClass: 'text-indigo-500',
+    bgClass: 'bg-indigo-500/10 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
+    borderHover: 'hover:border-indigo-500/40 group-hover:shadow-[0_20px_40px_-15px_rgba(99,102,241,0.2)]',
+    tags: ['Vendors', 'Suppliers', 'Procurement'],
+    keywords: ['supplier categories', 'vendor categories', 'vendors', 'suppliers', 'procurement', 'payables'],
+  },
+  {
     id: 'price-lists',
     title: 'Price Lists & Rates',
     subtitle: 'Customer pricing tiers & margin schedules',
@@ -381,6 +397,12 @@ export default function SettingsOverviewTab() {
     staleTime: 60000,
   })
 
+  const { data: suppCatsData } = useQuery({
+    queryKey: ['supplier-categories', 1],
+    queryFn: () => fetchSupplierCategories().then((r) => r.data),
+    staleTime: 60000,
+  })
+
   // Format live metrics
   const getBadgeValue = (id: string): string | null => {
     switch (id) {
@@ -422,6 +444,11 @@ export default function SettingsOverviewTab() {
           return `${custCatsData.total} Segments`
         }
         return 'Customer Tiers'
+      case 'supplier-categories':
+        if (suppCatsData?.total !== undefined) {
+          return `${suppCatsData.total} Categories`
+        }
+        return 'Vendor Groups'
       case 'data-migration':
         return 'CSV Ready'
       case 'appearance':

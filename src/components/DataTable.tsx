@@ -35,6 +35,8 @@ export interface DataTableProps<TData> {
   data: TData[]
   pagination?: PaginationState
   onPageChange?: (page: number) => void
+  onPageSizeChange?: (perPage: number) => void
+  pageSizeOptions?: number[]
   onSortChange?: (sort_by: string, sort_dir: 'asc' | 'desc') => void
   onFilterChange?: (filters: Record<string, string>) => void
   onSearchChange?: (search: string) => void
@@ -46,6 +48,11 @@ export interface DataTableProps<TData> {
   hasActiveFilters?: boolean
   onClearFilters?: () => void
   emptyMessage?: string
+  showSerialNumbers?: boolean
+  enableRowSelection?: boolean
+  selectedRowIds?: string[]
+  onSelectionChange?: (ids: string[]) => void
+  getRowId?: (row: TData, index: number) => string
 }
 
 export default function DataTable<TData>({
@@ -53,6 +60,8 @@ export default function DataTable<TData>({
   data,
   pagination,
   onPageChange,
+  onPageSizeChange,
+  pageSizeOptions,
   onSortChange,
   onFilterChange,
   onSearchChange,
@@ -64,6 +73,11 @@ export default function DataTable<TData>({
   hasActiveFilters,
   onClearFilters,
   emptyMessage = 'No records found.',
+  showSerialNumbers = false,
+  enableRowSelection = false,
+  selectedRowIds = [],
+  onSelectionChange,
+  getRowId,
 }: DataTableProps<TData>) {
   const isServerFiltered = Boolean(onFilterChange || onSearchChange)
   const totalPages =
@@ -76,6 +90,7 @@ export default function DataTable<TData>({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [localSearch, setLocalSearch] = useState(searchValue ?? '')
   const [globalFilter, setGlobalFilter] = useState(searchValue ?? '')
+  const [pageJump, setPageJump] = useState('')
 
   // Keep local search in sync with external searchValue prop
   useEffect(() => {
@@ -111,7 +126,7 @@ export default function DataTable<TData>({
       }
     }, 250)
 
-    return () => clearTimeout(timer)
+      return () => clearTimeout(timer)
   }, [localSearch, isServerFiltered, filterKey, onSearchChange, onFilterChange])
 
   const table = useReactTable({
@@ -153,6 +168,40 @@ export default function DataTable<TData>({
   }
 
   const isFiltered = Boolean(hasActiveFilters || localSearch.trim())
+
+  const resolveRowId = (row: TData, idx: number): string => {
+    if (getRowId) return getRowId(row, idx)
+    const anyRow = row as Record<string, unknown>
+    return anyRow?.id ? String(anyRow.id) : String(idx)
+  }
+
+  const allVisibleIds = data.map((row, idx) => resolveRowId(row, idx))
+  const allSelected =
+    enableRowSelection &&
+    allVisibleIds.length > 0 &&
+    allVisibleIds.every((id) => selectedRowIds.includes(id))
+
+  const toggleAllRows = () => {
+    if (!onSelectionChange) return
+    if (allSelected) {
+      onSelectionChange(selectedRowIds.filter((id) => !allVisibleIds.includes(id)))
+    } else {
+      const merged = Array.from(new Set([...selectedRowIds, ...allVisibleIds]))
+      onSelectionChange(merged)
+    }
+  }
+
+  const toggleRow = (id: string) => {
+    if (!onSelectionChange) return
+    if (selectedRowIds.includes(id)) {
+      onSelectionChange(selectedRowIds.filter((x) => x !== id))
+    } else {
+      onSelectionChange([...selectedRowIds, id])
+    }
+  }
+
+  const extraCols = (enableRowSelection ? 1 : 0) + (showSerialNumbers ? 1 : 0)
+  const totalColSpan = columns.length + extraCols
 
   return (
     <div className="space-y-4">
@@ -204,10 +253,26 @@ export default function DataTable<TData>({
             <thead className="bg-muted/40 backdrop-blur-md border-b border-border/70">
               {table.getHeaderGroups().map((hg) => (
                 <tr key={hg.id}>
+                  {enableRowSelection && (
+                    <th className="px-3 py-3.5 w-10">
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={toggleAllRows}
+                        aria-label="Select all rows"
+                        className="h-4 w-4 rounded border-border cursor-pointer"
+                      />
+                    </th>
+                  )}
+                  {showSerialNumbers && (
+                    <th className="px-3 py-3.5 text-left font-semibold text-[11px] uppercase tracking-wider text-muted-foreground/80 w-12">
+                      #
+                    </th>
+                  )}
                   {hg.headers.map((header) => {
                     const canSort = header.column.getCanSort()
                     const sorted = header.column.getIsSorted()
-                    return (
+                                      return (
                       <th
                         key={header.id}
                         className={cn(
@@ -241,7 +306,7 @@ export default function DataTable<TData>({
                 // Smooth pulsating glass skeletons
                 Array.from({ length: 4 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
-                    {columns.map((_, cIdx) => (
+                    {Array.from({ length: totalColSpan }).map((__, cIdx) => (
                       <td key={cIdx} className="px-4 py-4">
                         <div className="h-4 bg-muted/60 rounded-md w-3/4 backdrop-blur-sm" />
                       </td>
@@ -250,7 +315,7 @@ export default function DataTable<TData>({
                 ))
               ) : table.getRowModel().rows.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length} className="px-4 py-16 text-center text-muted-foreground">
+                  <td colSpan={totalColSpan} className="px-4 py-16 text-center text-muted-foreground">
                     {isFiltered ? (
                       <div className="flex flex-col items-center justify-center gap-2.5 max-w-sm mx-auto">
                         <div className="h-11 w-11 rounded-2xl bg-muted/60 border border-border/70 flex items-center justify-center text-muted-foreground shadow-subtle mb-1">
@@ -283,18 +348,42 @@ export default function DataTable<TData>({
                   </td>
                 </tr>
               ) : (
-                table.getRowModel().rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="hover:bg-primary/[0.03] transition-colors duration-200 group"
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-3.5 text-foreground/90 tabular-nums">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
-                  </tr>
-                ))
+                table.getRowModel().rows.map((row, rowIdx) => {
+                  const rowId = resolveRowId(row.original, rowIdx)
+                  const isRowSelected = enableRowSelection && selectedRowIds.includes(rowId)
+                  const serialNo = ((currentPage - 1) * (pagination?.per_page ?? data.length)) + rowIdx + 1
+                  return (
+                    <tr
+                      key={row.id}
+                      className={cn(
+                        'hover:bg-primary/[0.03] transition-colors duration-200 group',
+                        isRowSelected && 'bg-primary/[0.05]'
+                      )}
+                    >
+                      {enableRowSelection && (
+                        <td className="px-3 py-3.5 w-10">
+                          <input
+                            type="checkbox"
+                            checked={isRowSelected}
+                            onChange={() => toggleRow(rowId)}
+                            aria-label={`Select row ${serialNo}`}
+                            className="h-4 w-4 rounded border-border cursor-pointer"
+                          />
+                        </td>
+                      )}
+                      {showSerialNumbers && (
+                        <td className="px-3 py-3.5 text-xs text-muted-foreground font-mono tabular-nums w-12">
+                          {serialNo}
+                        </td>
+                      )}
+                      {row.getVisibleCells().map((cell) => (
+                        <td key={cell.id} className="px-4 py-3.5 text-foreground/90 tabular-nums">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
@@ -303,12 +392,52 @@ export default function DataTable<TData>({
 
       {/* Pagination Footer with Ambient Pill Contrast */}
       {pagination && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground px-1.5">
-          <span className="font-medium">
-            Page <span className="text-foreground font-semibold">{currentPage}</span> of{' '}
-            <span className="text-foreground font-semibold">{totalPages}</span> ({pagination.total} total)
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground px-1.5">
+          <div className="flex items-center gap-3">
+            <span className="font-medium">
+              Page <span className="text-foreground font-semibold">{currentPage}</span> of{' '}
+              <span className="text-foreground font-semibold">{totalPages}</span> ({pagination.total} total)
+            </span>
+            {onPageSizeChange && pageSizeOptions && pageSizeOptions.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span>Rows:</span>
+                <select
+                  value={pagination.per_page}
+                  onChange={(e) => onPageSizeChange(Number(e.target.value))}
+                  className="h-7 rounded-md border border-border/70 bg-background px-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-primary/30"
+                >
+                  {pageSizeOptions.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-2">
+            {totalPages > 1 && onPageChange && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const num = Number(pageJump)
+                  if (num >= 1 && num <= totalPages) {
+                    onPageChange(num)
+                    setPageJump('')
+                  }
+                }}
+                className="flex items-center gap-1"
+              >
+                <span className="hidden sm:inline">Go to:</span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  value={pageJump}
+                  onChange={(e) => setPageJump(e.target.value)}
+                  placeholder={String(currentPage)}
+                  className="h-7 w-14 text-xs px-1.5 text-center rounded-md"
+                />
+              </form>
+            )}
             <Button
               variant="outline"
               size="sm"

@@ -180,29 +180,35 @@ export default function RequisitionsPage() {
         header: () => <div className="text-right">Actions</div>,
         cell: ({ row }) => {
           const req = row.original
+          const hasLockedPo = (req.purchase_orders || []).some(
+            (po: { status?: string; posting_status?: string }) =>
+              po.status !== 'cancelled' &&
+              (po.posting_status === 'posted' || ['partially_received', 'fully_received'].includes(po.status || ''))
+          )
+          const canEditReq = req.status !== 'cancelled' && !hasLockedPo
           return (
             <div className="flex items-center justify-end gap-1.5">
+              {canEditReq && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs px-2"
+                  onClick={() => {
+                    setSelectedReq(req)
+                    setModalOpen(true)
+                  }}
+                >
+                  Edit
+                </Button>
+              )}
               {req.approval_status === 'draft' && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs px-2"
-                    onClick={() => {
-                      setSelectedReq(req)
-                      setModalOpen(true)
-                    }}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    className="h-7 text-xs px-2"
-                    onClick={() => handleOpenAction(req, 'submit')}
-                  >
-                    Submit
-                  </Button>
-                </>
+                <Button
+                  size="sm"
+                  className="h-7 text-xs px-2"
+                  onClick={() => handleOpenAction(req, 'submit')}
+                >
+                  Submit
+                </Button>
               )}
               {req.approval_status === 'pending_approval' && (
                 <Button

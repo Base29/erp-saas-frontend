@@ -140,11 +140,11 @@ export default function AccountCategoriesTab() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md overflow-hidden">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Category' : 'New Category'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 py-2">
+          <form onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 py-2 min-w-0">
             <div className="space-y-1">
               <Label>Parent Category</Label>
               <CategoryCombobox

@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { fetchCustomerCategories, createCustomerCategory, updateCustomerCategory, deleteCustomerCategory, type CustomerCategory } from '@/api/tenant'
+import { fetchCustomerCategories, createCustomerCategory, updateCustomerCategory, deleteCustomerCategory, previewSequence, type CustomerCategory } from '@/api/tenant'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -41,6 +41,12 @@ export default function CustomerCategoriesTab() {
     queryFn: () => fetchCustomerCategories({ page }).then((r) => r.data),
   })
 
+  const { data: nextCodePreview } = useQuery({
+    queryKey: ['sequence-preview', 'customer_category'],
+    queryFn: () => previewSequence('customer_category').then((r) => r.data.data.next_number),
+    enabled: open && !editing,
+  })
+
   const save = useMutation({
     mutationFn: (v: FormValues) => {
       return editing 
@@ -49,6 +55,7 @@ export default function CustomerCategoriesTab() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customer-categories'] })
+      queryClient.invalidateQueries({ queryKey: ['sequence-preview', 'customer_category'] })
       setOpen(false)
     },
   })
@@ -79,6 +86,15 @@ export default function CustomerCategoriesTab() {
   }
 
   const columns: ColumnDef<CustomerCategory>[] = [
+    {
+      accessorKey: 'code',
+      header: 'Code',
+      cell: ({ row }) => (
+        <span className="font-mono text-xs font-semibold text-primary">
+          {row.original.code || '—'}
+        </span>
+      ),
+    },
     { accessorKey: 'name', header: 'Name', enableSorting: true },
     {
       id: 'actions',
@@ -135,6 +151,15 @@ export default function CustomerCategoriesTab() {
             <DialogTitle>{editing ? 'Edit Category' : 'Add Category'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 py-2">
+            <div className="space-y-1">
+              <Label>Category Code</Label>
+              <Input
+                value={editing ? (editing.code || '—') : (nextCodePreview || 'Auto-generated (e.g. CCAT-00001)')}
+                readOnly
+                disabled
+                className="bg-muted font-mono cursor-not-allowed"
+              />
+            </div>
             <div className="space-y-1">
               <Label>Category Name</Label>
               <Input {...register('name')} placeholder="e.g. Corporate" />

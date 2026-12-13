@@ -8,9 +8,11 @@ import {
   updateSupplier,
   fetchAccounts,
   fetchNextSupplierCode,
+  fetchSupplierCategories,
   type Supplier,
   type Account,
 } from '@/api/tenant'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   Dialog,
   DialogContent,
@@ -27,6 +29,7 @@ import AccountCombobox from '@/components/accounts/AccountCombobox'
 const schema = z.object({
   name: z.string().min(1, 'Name is required'),
   supplier_code: z.string().optional().default(''),
+  supplier_category_id: z.string().nullable().optional(),
   tax_number: z.string().optional(),
   email: z.string().email().optional().or(z.literal('')),
   phone: z.string().optional(),
@@ -59,6 +62,13 @@ export default function SupplierModal({ supplier, open, onOpenChange }: Supplier
     enabled: open && !isEdit,
   })
 
+  const { data: categoriesData } = useQuery({
+    queryKey: ['supplier-categories-all'],
+    queryFn: () => fetchSupplierCategories({ per_page: 500, is_active: 1 }).then((r) => r.data.data),
+    enabled: open,
+  })
+  const categories = categoriesData ?? []
+
   const accounts: Account[] = useMemo(() => {
     if (!accountsData) return []
     if (Array.isArray(accountsData)) return accountsData
@@ -85,6 +95,7 @@ export default function SupplierModal({ supplier, open, onOpenChange }: Supplier
       reset({
         name: supplier.name,
         supplier_code: supplier.supplier_code,
+        supplier_category_id: supplier.supplier_category_id || null,
         tax_number: supplier.tax_number || '',
         email: supplier.email || '',
         phone: supplier.phone || '',
@@ -96,6 +107,7 @@ export default function SupplierModal({ supplier, open, onOpenChange }: Supplier
       reset({
         name: '',
         supplier_code: nextSupplierCode || '',
+        supplier_category_id: null,
         tax_number: '',
         email: '',
         phone: '',
@@ -144,6 +156,24 @@ export default function SupplierModal({ supplier, open, onOpenChange }: Supplier
               <Input id="name" {...register('name')} placeholder="Acme Corp" />
               {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Vendor Category</Label>
+            <Select
+              value={watch('supplier_category_id') || '__none__'}
+              onValueChange={(val) => setValue('supplier_category_id', val === '__none__' ? null : val)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="None" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">None</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

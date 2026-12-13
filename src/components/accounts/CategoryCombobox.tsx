@@ -137,21 +137,21 @@ export default function CategoryCombobox({
             className
           )}
         >
-          <div className="flex items-center gap-2 truncate min-w-0 pr-1">
+          <div className="flex items-center gap-2 min-w-0 flex-1 pr-1">
             {isLoading ? (
               <span className="text-muted-foreground">Loading categories…</span>
             ) : isAllSelected && includeAllOption ? (
-              <span className="flex items-center gap-1.5 text-foreground font-medium">
+              <span className="flex items-center gap-1.5 min-w-0 text-foreground font-medium">
                 <Layers className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span className="truncate">{allOptionLabel}</span>
               </span>
             ) : selectedCategory ? (
-              <span className="flex items-center gap-1.5 truncate text-foreground font-medium" title={selectedCategory.label}>
+              <span className="flex items-center gap-1.5 min-w-0 text-foreground font-medium" title={selectedCategory.label}>
                 <Folder className="h-3.5 w-3.5 text-primary/70 shrink-0" />
                 <span className="truncate">{selectedCategory.label}</span>
               </span>
             ) : (
-              <span className="text-muted-foreground">{placeholder}</span>
+              <span className="text-muted-foreground truncate">{placeholder}</span>
             )}
           </div>
 
@@ -286,10 +286,21 @@ export default function CategoryCombobox({
                       !isHighlighted && !isSelected && 'hover:bg-muted/40'
                     )}
                   >
-                    <div className="flex items-center gap-2 min-w-0 pr-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1 pr-2">
                       <Folder className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-                      <div className="truncate min-w-0">
-                        <span className="truncate block font-medium text-foreground">{c.label}</span>
+                      <div className="min-w-0 flex-1">
+                        {c.label.includes(' > ') ? (
+                          <>
+                            <span className="truncate block font-medium text-foreground">
+                              {c.label.split(' > ').pop()}
+                            </span>
+                            <span className="truncate block text-[10px] text-muted-foreground/80">
+                              {c.label.split(' > ').slice(0, -1).join(' › ')}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="truncate block font-medium text-foreground">{c.label}</span>
+                        )}
                       </div>
                     </div>
                     {isSelected && <Check className="h-4 w-4 shrink-0 text-primary ml-2" />}

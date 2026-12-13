@@ -230,6 +230,8 @@ export default function RequisitionDetailPage() {
               <thead className="bg-muted text-muted-foreground font-medium border-b">
                 <tr>
                   <th className="p-3 text-left">Item / Description</th>
+                  <th className="p-3 text-left">Category</th>
+                  <th className="p-3 text-center">UOM</th>
                   <th className="p-3 text-right">Requested Qty</th>
                   <th className="p-3 text-right">Ordered Qty</th>
                   <th className="p-3 text-right">Remaining</th>
@@ -251,6 +253,10 @@ export default function RequisitionDetailPage() {
                             Code: {line.item.item_code}
                           </div>
                         )}
+                      </td>
+                      <td className="p-3 text-muted-foreground">{line.item?.category?.name ?? '—'}</td>
+                      <td className="p-3 text-center font-mono text-muted-foreground">
+                        {line.unit_of_measure?.abbreviation ?? line.item?.base_uom?.abbreviation ?? '—'}
                       </td>
                       <td className="p-3 text-right font-medium">{reqQty.toLocaleString()}</td>
                       <td className="p-3 text-right text-emerald-600 font-medium">
